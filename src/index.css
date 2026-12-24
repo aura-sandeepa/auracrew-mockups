@@ -1,0 +1,199 @@
+@import 'tailwindcss';
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --font-sans: 'IBM Plex Sans Variable', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
+
+  /* One type scale. Every size in the app is one of these. */
+  --text-*: initial;
+  --text-2xs: 11px;
+  --text-xs: 12px;
+  --text-sm: 13px; /* labels and second lines */
+  --text-base: 14px; /* everything you read */
+  --text-lg: 16px; /* section headings */
+  --text-xl: 18px;
+  --text-2xl: 20px;
+  --text-3xl: 24px;
+  --text-title: 28px; /* one per page */
+  --text-title--line-height: 34px;
+  --text-title--letter-spacing: -0.012em;
+  --text-4xl: 32px;
+  --text-5xl: 36px;
+  --text-6xl: 44px;
+
+  /* Small, square-ish corners. Circles are for people and agents only. */
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+  --radius-2xl: 10px;
+
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-card: var(--card);
+  --color-select: var(--select);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-line2: var(--line2);
+  --color-ink: var(--ink);
+  --color-ink2: var(--ink2);
+  --color-ink3: var(--ink3);
+  --color-brand: var(--brand);
+  --color-brandhover: var(--brandhover);
+  --color-brandink: var(--brandink);
+  --color-brandwash: var(--brandwash);
+  --color-allow: var(--allow);
+  --color-allowwash: var(--allowwash);
+  --color-ask: var(--ask);
+  --color-askwash: var(--askwash);
+  --color-never: var(--never);
+  --color-neverwash: var(--neverwash);
+  --color-info: var(--info);
+  --color-infowash: var(--infowash);
+  --color-s1: var(--s1);
+  --color-s2: var(--s2);
+  --color-s3: var(--s3);
+  --color-s4: var(--s4);
+  --color-side: var(--side);
+  --shadow-pop: var(--pop);
+}
+
+/*
+ * Neutral surfaces, one violet for actions. Green, amber and red are kept for authority:
+ * may act alone, asks first, never.
+ */
+:root {
+  --canvas: #f4f5f7;
+  --surface: #ffffff;
+  --sunken: #f7f8fa;
+  --card: #ffffff; /* bordered cards and panels */
+  --select: #eff1f4; /* the chosen row in a list */
+  --raised: #ffffff; /* the chosen option in a switch */
+  --line: #e3e6eb;
+  --line2: #c5cad3;
+  --ink: #181c25;
+  --ink2: #444b59;
+  --ink3: #5f6777;
+  --brand: #5539b8;
+  --brandhover: #472d9f;
+  --brandink: #4a30a6;
+  --brandwash: #f0edfa;
+  --allow: #1a6b4f;
+  --allowwash: #e6f2ed;
+  --ask: #855008;
+  --askwash: #faf0de;
+  --never: #a62b24;
+  --neverwash: #f9e9e7;
+  --info: #28588f;
+  --infowash: #e7eef6;
+  --s1: #674bcb;
+  --s2: #1a9078;
+  --s3: #b8741a;
+  --s4: #3b82c4;
+  --side: #f4f5f7; /* the main menu */
+  --seal-l: 0.44;
+  --seal-c: 0.095;
+  --pop: 0 1px 2px rgb(24 28 37 / 0.06), 0 12px 32px -8px rgb(24 28 37 / 0.18);
+  color-scheme: light;
+}
+
+.dark {
+  --canvas: #0e1014;
+  --surface: #14171d;
+  --sunken: #1f232c;
+  --card: #1a1e26;
+  --select: #252a35;
+  --raised: #3b4252;
+  --line: #2c313c;
+  --line2: #535b6b;
+  --ink: #e8eaef;
+  --ink2: #b7bdc9;
+  --ink3: #9aa2b1;
+  --brand: #7259d9;
+  --brandhover: #8069e0;
+  --brandink: #bbacf7;
+  --brandwash: #2c2549;
+  --allow: #66c3a0;
+  --allowwash: #17322a;
+  --ask: #e2b368;
+  --askwash: #362b18;
+  --never: #ee928a;
+  --neverwash: #3b2123;
+  --info: #8fb5e3;
+  --infowash: #1c2c42;
+  --s1: #8a72e8;
+  --s2: #25a085;
+  --s3: #c1812f;
+  --s4: #4a8fd0;
+  --side: #0e1014;
+  --seal-l: 0.76;
+  --seal-c: 0.09;
+  --pop: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -8px rgb(0 0 0 / 0.6);
+  color-scheme: dark;
+}
+
+html, body, #root { height: 100%; margin: 0; }
+body {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink);
+  background: var(--canvas);
+  -webkit-font-smoothing: antialiased;
+}
+button, a, select, summary, [role='button'] { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* Our own arrow, so dropdowns look the same in every browser. */
+select {
+  appearance: none;
+  padding-right: 30px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%237b8494' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+}
+
+/* Table columns, set by `right` and `wide` on <Table>. */
+.col-r2 :is(th, td):nth-child(2), .col-r3 :is(th, td):nth-child(3), .col-r4 :is(th, td):nth-child(4), .col-r5 :is(th, td):nth-child(5), .col-r6 :is(th, td):nth-child(6), .col-r7 :is(th, td):nth-child(7) { text-align: right; }
+@container app (max-width: 720px) {
+  .col-w2 :is(col, th, td):nth-child(2),
+  .col-w3 :is(col, th, td):nth-child(3),
+  .col-w4 :is(col, th, td):nth-child(4),
+  .col-w5 :is(col, th, td):nth-child(5),
+  .col-w6 :is(col, th, td):nth-child(6),
+  .col-w7 :is(col, th, td):nth-child(7) { display: none; }
+}
+
+/* Scrollbars: thin and quiet, so scrolling panes do not add visual edges. */
+@layer components {
+  .scroll { overflow: auto; scrollbar-width: thin; scrollbar-color: var(--line2) transparent; }
+}
+
+/* The three authority levels read by pattern as well as colour. */
+.auth-alone { background: var(--allow); }
+.auth-ask { background: repeating-linear-gradient(-45deg, var(--ask) 0 2px, var(--askwash) 2px 4.5px); }
+.auth-never { background: transparent; box-shadow: inset 0 0 0 1px var(--never); }
+
+/* The way through a gateway. */
+.gate-line { background: var(--allow); }
+
+/* A seal turns only while its agent is working. */
+@keyframes seal-turn { to { transform: rotate(360deg); } }
+.seal-working { animation: seal-turn 14s linear infinite; transform-origin: 50% 50%; }
+@keyframes flow-dash { to { stroke-dashoffset: -20; } }
+.edge-live { stroke-dasharray: 6 4; animation: flow-dash 0.9s linear infinite; }
+/* Placeholder shapes while a screen loads. */
+@keyframes bone { 50% { opacity: 0.45; } }
+@layer components { .bone { display: block; } }
+.bone { background: color-mix(in oklab, var(--ink) 10%, transparent); animation: bone 1.6s ease-in-out infinite; }
+.dark .bone { background: color-mix(in oklab, var(--ink) 15%, transparent); }
+.board .seal-working, .board .edge-live, .board .bone { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .seal-working, .edge-live, .bone { animation: none; }
+}
+
+.dark .dots { --line2: var(--line); }
+.dots { background-image: radial-gradient(var(--line2) 1px, transparent 1px); background-size: 20px 20px; }
