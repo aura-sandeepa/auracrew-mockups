@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { BookOpen, Bot, Brain, CalendarClock, Check, Cpu, EyeOff, FileText, Hand, History, Lock, Mail, Plus, Search, ShieldCheck, Target, Trash2, Webhook, Wrench, Zap, type LucideIcon } from 'lucide-react';
-import { APPROVED, sourceOf, toolById, type CatalogTool } from '../catalog';
+import { APPROVED, sourceOf, toolById, turnOn, useCatalog, type CatalogTool } from '../catalog';
 import { APPS, agentById, type Mode, type Tool } from '../data';
-import { ToolMark, ToolPicker } from './Catalog';
+import { ConnectInline, ToolMark, ToolPicker } from './Catalog';
 import { AgentName, AppTile, Badge, Button, cx, IconButton, MandateStrip, MoreLink, Panel, Person, Segmented, Toggle, useToggle } from './kit';
 import { Seal } from './Seal';
 
@@ -93,12 +93,14 @@ const HEAD: Record<Part, [string, string]> = {
   people: ['People', 'Who it asks. No answer means no.'],
 };
 
-export function PartPanel({ setup, part, tools, setTools, setModel }: { setup: Setup; part: Part; tools: Tool[]; setTools: (t: Tool[]) => void; setModel: (m: Models) => void }) {
+/** `bare` leaves the heading out, for a part that opens inside its own row. */
+export function PartPanel({ setup, part, tools, setTools, setModel, bare }: { setup: Setup; part: Part; tools: Tool[]; setTools: (t: Tool[]) => void; setModel: (m: Models) => void; bare?: boolean }) {
   const [title, sub] = HEAD[part];
   const body: Record<Part, ReactNode> = {
     starts: <Starts setup={setup} />, job: <Job setup={setup} />, memory: <Memory setup={setup} />, model: <Model model={setup.model} set={setModel} />,
     knowledge: <Knowledge setup={setup} />, tools: <Tools tools={tools} setTools={setTools} />, agents: <Agents setup={setup} />, people: <People setup={setup} />,
   };
+  if (bare) return <div>{body[part]}</div>;
   return (
     <section key={part} aria-label={title}>
       <h2 className="text-2xl leading-6 font-semibold">{title}</h2>
@@ -187,6 +189,7 @@ const MODES: { value: Mode; label: string }[] = [{ value: 'alone', label: 'Alone
 const CEILING = 250000;
 function Tools({ tools, setTools }: { tools: Tool[]; setTools: (t: Tool[]) => void }) {
   const [picking, setPicking] = useState(useSearchParams()[0].has('pick'));
+  const { stateOf } = useCatalog();
   const add = (x: CatalogTool) => setTools([...tools, asTool(x)]);
   const from = (t: Tool) => (t.app ? APPS[t.app].name : sourceOf(toolById(t.cat)!));
   const set = (id: string, patch: Partial<Tool>) => setTools(tools.map((t) => (t.id === id ? { ...t, ...patch } : t)));
@@ -197,11 +200,12 @@ function Tools({ tools, setTools }: { tools: Tool[]; setTools: (t: Tool[]) => vo
       <ul className="mt-4 border-t border-line">
         {[...tools].sort((a, b) => order.indexOf(a.effect) - order.indexOf(b.effect)).map((t) => {
           const over = t.mode === 'limit' && Number((t.limit ?? '').replace(/\D/g, '')) > CEILING;
+          const cat = toolById(t.cat), st = cat ? stateOf(cat) : 'on';
           return (
             <li key={t.id} className="border-b border-line py-3">
               <div className="flex items-center gap-3">
                 {t.app ? <AppTile of={APPS[t.app]} size={28} /> : <ToolMark tool={toolById(t.cat)!} size={28} />}
-                <span className="min-w-0 flex-1"><span className="block truncate font-medium">{t.name}</span><span className="block truncate text-sm text-ink3">{t.app ? (t.effect === 'Reads' ? `Reads from ${from(t)}` : `${t.effect} in ${from(t)}`) : `${from(t)}. ${t.plain}`}</span></span>
+                <span className="min-w-0 flex-1"><span className="flex items-center gap-2 font-medium"><span className="truncate">{t.name}</span>{st !== 'on' && <Badge tone="ask">{st === 'connect' ? 'Not connected' : 'Switched off'}</Badge>}</span><span className="block truncate text-sm text-ink3">{t.app ? (t.effect === 'Reads' ? `Reads from ${from(t)}` : `${t.effect} in ${from(t)}`) : `${from(t)}. ${t.plain}`}</span></span>
                 <IconButton icon={Trash2} label={`Remove: ${t.name}`} onClick={() => setTools(tools.filter((x) => x !== t))} />
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-2 pl-10">
@@ -209,12 +213,14 @@ function Tools({ tools, setTools }: { tools: Tool[]; setTools: (t: Tool[]) => vo
                 {t.mode === 'limit' && <label className="num flex h-8 w-[112px] items-center gap-1 rounded-lg border border-line2 bg-surface px-3 focus-within:border-brand"><span className="text-ink3">€</span><input value={t.limit ?? ''} onChange={(e) => set(t.id, { limit: e.target.value })} aria-label={`Limit for ${t.name}`} className="w-full min-w-0 bg-transparent font-medium outline-none" /></label>}
               </div>
               {over && <p role="alert" className="mt-2 pl-10 text-sm text-never">The Tool gateway stops every agent at €250,000.</p>}
+              {st === 'connect' && <div className="mt-3 pl-10"><ConnectInline app={cat!.app!} /></div>}
+              {st === 'ready' && <div className="mt-3 pl-10"><Button size="sm" onClick={() => turnOn(cat!.id)}>Switch on</Button></div>}
             </li>
           );
         })}
       </ul>
       <div className="mt-4 flex flex-wrap items-center gap-3"><Button size="sm" icon={Plus} onClick={() => setPicking(true)}>Add a tool</Button><MoreLink to="/tool-gateway/tools">Bank-wide limits</MoreLink></div>
-      {picking && <ToolPicker title="Add a tool" has={tools.flatMap((t) => t.cat ?? [])} onPick={add} onClose={() => setPicking(false)} />}
+      {picking && <ToolPicker later title="Add a tool" has={tools.flatMap((t) => t.cat ?? [])} onPick={add} onClose={() => setPicking(false)} />}
     </>
   );
 }

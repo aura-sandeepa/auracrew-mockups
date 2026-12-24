@@ -1,9 +1,9 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Check, Clock, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, Clock, X, type LucideIcon } from 'lucide-react';
 import { Badge, cx, Panel, Person } from './kit';
 
-/** Making an agent and making a SmartFlow take the same four steps in the same frame, so they are learned once. */
+/** Making an agent and making a SmartFlow take the same two steps in the same frame, so they are learned once. */
 export function StepsFrame({ steps, at, onGo, back, mark, name, sub, next, note, children }: {
   steps: readonly (readonly [id: string, name: string])[]; at: number; onGo: (i: number) => void;
   back: { to: string; label: string }; mark: ReactNode; name: ReactNode; sub: string; next?: ReactNode; note?: ReactNode; children: ReactNode;
@@ -34,6 +34,38 @@ export function StepsFrame({ steps, at, onGo, back, mark, name, sub, next, note,
   );
 }
 
+/** One part of a draft: its value on one line, and everything to change it opening in place. */
+export function Fold({ icon: Icon, title, value, status, open, onToggle, action = 'Change', children }: { icon?: LucideIcon; title: string; value?: ReactNode; status?: ReactNode; open: boolean; onToggle: () => void; action?: string; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const t = window.setTimeout(() => box.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 260);
+    return () => window.clearTimeout(t);
+  }, [open]);
+  return (
+    <div ref={box} className="scroll-my-4 border-b border-line">
+      <button type="button" aria-expanded={open} onClick={onToggle} className="group flex min-h-14 w-full items-center gap-3 py-3 text-left">
+        {Icon && <Icon size={16} className={cx('shrink-0 transition-colors', open ? 'text-brandink' : 'text-ink3')} />}
+        <span className="w-[150px] shrink-0 font-medium @max-[720px]/app:w-auto">{title}</span>
+        <span className="flex min-w-0 flex-1 items-center gap-2 truncate text-ink2 @max-[720px]/app:hidden">{value}</span>
+        <span className="ml-auto flex shrink-0 items-center gap-2">{status}<span className="text-sm font-medium text-brandink group-hover:underline">{open ? (action === 'Change' ? 'Done' : 'Close') : action}</span><ChevronDown size={16} className={cx('text-ink3 transition-transform duration-200', open && 'rotate-180')} /></span>
+      </button>
+      <div className="fold" data-open={open} inert={!open}><div className="min-h-0 overflow-hidden"><div className="pt-1 pb-6 pl-7 @max-[720px]/app:pl-0">{children}</div></div></div>
+    </div>
+  );
+}
+
+/** One choice with a few answers, already answered: a click changes it, nothing has to be opened. */
+export function Choice({ icon: Icon, title, options, value, onChange }: { icon?: LucideIcon; title: string; options: string[]; value: number; onChange: (i: number) => void }) {
+  return (
+    <div className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line py-3">
+      {Icon && <Icon size={16} className="shrink-0 text-ink3" />}
+      <span className="w-[150px] shrink-0 font-medium @max-[720px]/app:w-auto @max-[720px]/app:flex-1">{title}</span>
+      <span className="flex flex-wrap gap-2 @max-[720px]/app:basis-full" role="radiogroup" aria-label={title}>{options.map((o, j) => <button key={o} type="button" role="radio" aria-checked={value === j} onClick={() => onChange(j)} className={cx('min-h-8 rounded-lg border px-3 text-left text-sm transition-colors', value === j ? 'border-brand bg-brandwash font-medium' : 'border-line2 text-ink2 hover:bg-sunken')}>{o}</button>)}</span>
+    </div>
+  );
+}
+
 export const TWO_COLS = 'mx-auto grid max-w-[1160px] grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-12 px-8 pt-8 pb-14 @max-[1180px]/app:grid-cols-1 @max-[720px]/app:px-4 @max-[720px]/app:pt-5';
 
 export type CheckRow = [ok: boolean, what: string, detail: ReactNode];
@@ -42,10 +74,10 @@ export function Checks({ rows }: { rows: CheckRow[] }) {
 }
 
 /** What happens after "send": people sign, then it starts small. */
-export function StartPlan({ steps, signers, sent, children }: { steps: [string, string][]; signers: string[][]; sent: boolean; children: ReactNode }) {
+export function StartPlan({ steps, signers, sent, title = 'How it starts', children }: { steps: [string, string][]; signers: string[][]; sent: boolean; title?: string; children: ReactNode }) {
   return (
     <Panel className="h-fit rounded-2xl px-6 pt-5 pb-6">
-      <h2 className="text-xl font-semibold">How it starts</h2>
+      <h2 className="text-xl font-semibold">{title}</h2>
       <ol className="mt-4">{steps.map(([t, s], i) => (
         <li key={t} className="relative flex gap-4 pb-5 last:pb-0">
           {i < steps.length - 1 && <span className="absolute top-7 bottom-0 left-[13px] w-px bg-line2" />}

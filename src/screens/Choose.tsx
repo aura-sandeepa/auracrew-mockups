@@ -42,8 +42,8 @@ export function Choose() {
               <p className="mt-1 text-ink2">{flow ? 'You fix the steps. Agents do some.' : 'You give it a job. It finds the way.'}</p>
               <ul className="mt-4 space-y-2">{why.map((x) => <li key={x} className="flex gap-2"><Check size={16} className="mt-0.5 shrink-0 text-allow" />{x}</li>)}</ul>
               <div className="mt-6 flex flex-wrap items-center gap-3">
-                <Button variant="primary" className="h-10 px-5" onClick={() => navigate(flow ? '/smartflows/new/describe' : '/agents/new/describe', { state: { text } })}>{flow ? 'Make this SmartFlow' : 'Make this agent'}<ArrowRight size={16} /></Button>
-                <Button variant="ghost" className="h-10" onClick={() => navigate(flow ? '/agents/new/describe' : '/smartflows/new/describe', { state: { text } })}>{flow ? 'Make an agent instead' : 'Make a SmartFlow instead'}</Button>
+                <Button variant="primary" className="h-10 px-5" onClick={() => navigate(flow ? '/smartflows/new/build' : '/agents/new/build', { state: { text } })}>{flow ? 'Make this SmartFlow' : 'Make this agent'}<ArrowRight size={16} /></Button>
+                <Button variant="ghost" className="h-10" onClick={() => navigate(flow ? '/agents/new/build' : '/smartflows/new/build', { state: { text } })}>{flow ? 'Make an agent instead' : 'Make a SmartFlow instead'}</Button>
               </div>
             </div>
           )}

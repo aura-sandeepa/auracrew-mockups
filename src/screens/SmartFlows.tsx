@@ -28,7 +28,7 @@ export function SmartFlowsScreen() {
   if (state === 'empty') return <SmartFlowsEmpty />;
   return (
     <Page title="SmartFlows" sub="Fixed routes: the same steps, every time."
-      actions={<><Link to="/new" className="mr-2 font-medium text-brandink hover:underline">Agent or SmartFlow?</Link><SearchField placeholder="Search SmartFlows" value={q} onChange={setQ} className="w-60" />{state === 'error' ? <Button variant="primary" icon={Plus} disabled>New SmartFlow</Button> : <LinkButton to="/smartflows/new/describe" variant="primary" icon={Plus}>New SmartFlow</LinkButton>}</>}
+      actions={<><Link to="/new" className="mr-2 font-medium text-brandink hover:underline">Agent or SmartFlow?</Link><SearchField placeholder="Search SmartFlows" value={q} onChange={setQ} className="w-60" />{state === 'error' ? <Button variant="primary" icon={Plus} disabled>New SmartFlow</Button> : <LinkButton to="/smartflows/new/build" variant="primary" icon={Plus}>New SmartFlow</LinkButton>}</>}
       tabs={<Tabs value={tab} onChange={setTab} items={withoutCounts([{ id: 'all', label: 'All', count: 6 }, { id: 'live', label: 'Live', count: 4 }, { id: 'review', label: 'In review', count: 1 }, { id: 'paused', label: 'Paused', count: 1 }], state === 'loading')} />}>
       {state === 'error' && <Notice tone="offline" title="You are offline.">Saved at 09:38. SmartFlows keep running.</Notice>}
       {state === 'loading' ? <BoneTable what="SmartFlows" head={HEAD} cols={COLS} rows={6} lead="two" right={RIGHT} wide={WIDE} /> : <Table head={HEAD} cols={COLS} right={RIGHT} wide={WIDE}>

@@ -70,11 +70,12 @@ export function IconButton({ icon: Icon, label, onClick, active }: { icon: Lucid
   );
 }
 
-export function SearchField({ placeholder, value, onChange, className }: { placeholder: string; value?: string; onChange?: (v: string) => void; className?: string }) {
+/** `first`: a dialog puts the cursor here when it opens, so typing works at once. */
+export function SearchField({ placeholder, value, onChange, className, first }: { placeholder: string; value?: string; onChange?: (v: string) => void; className?: string; first?: boolean }) {
   return (
     <label className={cx('flex h-9 items-center gap-2 rounded-lg border border-line2 bg-surface px-3 text-ink3 focus-within:border-brand', className)}>
       <Search size={16} className="shrink-0" />
-      <input value={value} onChange={(e) => onChange?.(e.target.value)} placeholder={placeholder} aria-label={placeholder}
+      <input value={value} onChange={(e) => onChange?.(e.target.value)} placeholder={placeholder} aria-label={placeholder} data-first={first || undefined}
         className="w-full min-w-0 bg-transparent text-ink outline-none placeholder:text-ink3" />
     </label>
   );

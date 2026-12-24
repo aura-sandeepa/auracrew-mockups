@@ -190,9 +190,16 @@ select {
 @layer components { .bone { display: block; } }
 .bone { background: color-mix(in oklab, var(--ink) 10%, transparent); animation: bone 1.6s ease-in-out infinite; }
 .dark .bone { background: color-mix(in oklab, var(--ink) 15%, transparent); }
-.board .seal-working, .board .edge-live, .board .bone { animation: none; }
+/* A row that opens in place, and a step that arrives without a jump. */
+.fold { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.24s cubic-bezier(0.2, 0, 0, 1); }
+.fold[data-open='true'] { grid-template-rows: 1fr; }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+.rise { animation: rise 0.26s cubic-bezier(0.2, 0, 0, 1) both; }
+.board .seal-working, .board .edge-live, .board .bone, .board .rise { animation: none; }
+.board .fold { transition: none; }
 @media (prefers-reduced-motion: reduce) {
-  .seal-working, .edge-live, .bone { animation: none; }
+  .seal-working, .edge-live, .bone, .rise { animation: none; }
+  .fold { transition: none; }
 }
 
 .dark .dots { --line2: var(--line); }

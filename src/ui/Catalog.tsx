@@ -15,11 +15,11 @@ export function Dialog({ label, onClose, children, wide }: { label: string; onCl
   useEffect(() => { close.current = onClose; });
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
-    box.current?.focus({ preventScroll: true });
+    (box.current?.querySelector<HTMLElement>('[data-first]') ?? box.current)?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close.current(); };
     window.addEventListener('keydown', onKey);
     return () => { window.removeEventListener('keydown', onKey); before?.focus({ preventScroll: true }); };
-  }, []);
+  }, [at]);
   if (!at) return null;
   return createPortal(
     <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
@@ -54,6 +54,26 @@ export function ConnectDialog({ app, onClose, onDone }: { app: string; onClose: 
         </>}
       </div>
     </Dialog>
+  );
+}
+
+/** The same sign-in on the row that needs it, so nobody leaves the screen they are on. */
+export function ConnectInline({ app, onDone }: { app: string; onDone?: () => void }) {
+  const [state, setState] = useState<'ask' | 'trying' | 'sent'>('ask');
+  const timer = useRef(0);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const go = () => { setState('trying'); timer.current = window.setTimeout(() => { turnOn(app); onDone?.(); }, 900); };
+  if (state === 'sent') return <p role="status" className="flex items-center gap-2 text-sm font-medium"><CircleCheck size={16} className="text-allow" />Sent to IT.</p>;
+  return (
+    <div className="rise rounded-xl border border-line2 bg-surface p-3">
+      <p className="text-sm font-medium">Connect {APPS[app].name}</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <input aria-label={NEEDS[app] ?? 'Key'} defaultValue="example-for-the-mockup" className="h-9 min-w-0 flex-1 basis-40 rounded-lg border border-line2 bg-card px-3 font-mono text-sm text-ink outline-none focus:border-brand" />
+        <Button variant="primary" disabled={state === 'trying'} onClick={go}>{state === 'trying' ? <><RefreshCw size={16} className="animate-spin motion-reduce:animate-none" />Signing in</> : 'Connect'}</Button>
+        <Button disabled={state === 'trying'} onClick={() => setState('sent')}>Ask IT</Button>
+      </div>
+      <p className="mt-1.5 text-sm text-ink3">{NEEDS[app] ?? 'Key'}. Agents never see it.</p>
+    </div>
   );
 }
 
@@ -147,15 +167,15 @@ export function ToolCatalog({ connect, add }: { connect?: string; add?: OwnKind 
   );
 }
 
-/** The same list as a dialog, wherever a tool is chosen. One click picks it, and switches it on when needed. */
-export function ToolPicker({ title, has = [], onPick, onClose }: { title: string; has?: string[]; onPick: (t: CatalogTool) => void; onClose: () => void }) {
+/** The same list as a dialog, wherever a tool is chosen. One click picks it, and switches it on when needed. With `later`, a system that is not connected is picked anyway and connected on its own row. */
+export function ToolPicker({ title, has = [], onPick, onClose, later }: { title: string; has?: string[]; onPick: (t: CatalogTool) => void; onClose: () => void; later?: boolean }) {
   const { tools, stateOf } = useCatalog();
   const [q, setQ] = useState('');
   const [own, setOwn] = useState<OwnKind>();
   const [connect, setConnect] = useState<CatalogTool>();
   const rows = tools.filter(find(q));
   const pick = (x: CatalogTool) => {
-    if (stateOf(x) === 'connect') { setConnect(x); return; }
+    if (stateOf(x) === 'connect' && !later) { setConnect(x); return; }
     if (stateOf(x) === 'ready') turnOn(x.id);
     onPick(x); onClose();
   };
@@ -164,7 +184,7 @@ export function ToolPicker({ title, has = [], onPick, onClose }: { title: string
   return (
     <Dialog label={title} onClose={onClose} wide>
       <div className="flex items-center gap-3 px-6 pt-5"><h2 className="flex-1 text-xl font-semibold">{title}</h2><Close onClose={onClose} /></div>
-      <div className="border-b border-line px-6 pt-3 pb-4"><div className="flex gap-2"><SearchField placeholder="Search, for example sanctions, email or web" value={q} onChange={setQ} className="min-w-0 flex-1" /><Button icon={Plus} onClick={() => setOwn('mcp')}>Add your own</Button></div></div>
+      <div className="border-b border-line px-6 pt-3 pb-4"><div className="flex gap-2"><SearchField first placeholder="Search, for example sanctions, email or web" value={q} onChange={setQ} className="min-w-0 flex-1" /><Button icon={Plus} onClick={() => setOwn('mcp')}>Add your own</Button></div></div>
       <div className="scroll min-h-0 flex-1 px-4 pt-1 pb-4">
         {JOBS.map((job) => {
           const mine = rows.filter((x) => x.job === job);
@@ -176,7 +196,7 @@ export function ToolPicker({ title, has = [], onPick, onClose }: { title: string
                 return <li key={x.id}><button type="button" disabled={own} onClick={() => pick(x)} className={cx('flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left', !own && 'hover:bg-sunken')}>
                   <ToolMark tool={x} /><span className="min-w-0 flex-1"><span className="block truncate font-medium">{x.name}</span><span className="block truncate text-sm text-ink3">{sourceOf(x)}{x.mcp && ', MCP'}. {x.does}</span></span>
                   {x.effect !== 'Reads' && <Badge tone={x.effect === 'Moves money' ? 'never' : 'neutral'} className="@max-[720px]/app:hidden">{x.effect}</Badge>}
-                  <span className={cx('w-24 text-right text-sm', own ? 'text-ink3' : 'font-medium text-brandink')}>{own ? 'Already has it' : s === 'on' ? 'Add' : s === 'ready' ? 'Switch on' : 'Connect'}</span>
+                  <span className={cx('w-24 text-right text-sm', own ? 'text-ink3' : 'font-medium text-brandink')}>{own ? 'Already has it' : s === 'on' || (later && s === 'connect') ? 'Add' : s === 'ready' ? 'Switch on' : 'Connect'}</span>
                 </button></li>;
               })}</ul>
             </section>

@@ -126,9 +126,9 @@ export function AgentsEmpty() {
   return (
     <Page title="Agents" sub="The bar shows the mandate: alone, asks first, never.">
       <Empty title="Create your first agent"
-        actions={<LinkButton to="/agents/new/describe" variant="primary" icon={Plus}>New agent</LinkButton>}
+        actions={<LinkButton to="/agents/new/build" variant="primary" icon={Plus}>New agent</LinkButton>}
         ghost={<div className="flex items-center justify-center gap-8 @max-[520px]/app:[zoom:0.62]"><Seal ghost name="Credit Memo" size={92} /><Seal ghost name="First agent" size={184} /><Seal ghost name="KYC Refresh" size={92} /></div>}
-        below={<Ways title="Or start from a job banks already give agents" items={TEMPLATES.map((t) => ({ icon: <Seal name={t.name} hue={t.hue} size={36} />, name: t.name, text: t.goal, to: `/agents/new/describe?job=${encodeURIComponent(t.name)}` }))} />}>
+        below={<Ways title="Or start from a job banks already give agents" items={TEMPLATES.map((t) => ({ icon: <Seal name={t.name} hue={t.hue} size={36} />, name: t.name, text: t.goal, to: `/agents/new/build?job=${encodeURIComponent(t.name)}` }))} />}>
         <p>Describe one job. You get a draft agent, its mandate and its tests.</p>
         <p className="mt-3">A second person reviews it before it goes live.</p>
       </Empty>
@@ -141,7 +141,7 @@ export function SmartFlowsEmpty() {
   return (
     <Page title="SmartFlows" sub="Fixed routes: the same steps, every time.">
       <Empty title="Draw the first route"
-        actions={<><LinkButton to="/smartflows/new/describe" variant="primary" icon={Plus}>New SmartFlow</LinkButton><LinkButton to="/smartflows/sme-credit?run=1">Watch an example run</LinkButton></>}
+        actions={<><LinkButton to="/smartflows/new/build" variant="primary" icon={Plus}>New SmartFlow</LinkButton><LinkButton to="/smartflows/sme-credit?run=1">Watch an example run</LinkButton></>}
         ghost={
           <svg viewBox="0 0 470 262" className="mx-auto w-full max-w-[480px]">
             <path d="M235 48V74M235 118V144M200 188C200 204 86 196 86 214M270 188C270 204 386 196 386 214M164 236H308" {...line} />

@@ -22,7 +22,7 @@ export function AgentsScreen() {
   if (state === 'empty') return <AgentsEmpty />;
   return (
     <Page title="Agents" sub="Bar: alone, asks first, never."
-      actions={<><Link to="/new" className="mr-2 font-medium text-brandink hover:underline">Agent or SmartFlow?</Link><LinkButton to="/agents/new/describe" variant="primary" icon={Plus}>New agent</LinkButton></>}
+      actions={<><Link to="/new" className="mr-2 font-medium text-brandink hover:underline">Agent or SmartFlow?</Link><LinkButton to="/agents/new/build" variant="primary" icon={Plus}>New agent</LinkButton></>}
       tabs={
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <Tabs value={tab} onChange={setTab} items={withoutCounts([{ id: 'all', label: 'All', count: count('all') }, { id: 'active', label: 'Active', count: count('active') }, { id: 'paused', label: 'Paused', count: count('paused') }, { id: 'draft', label: 'Drafts', count: count('draft') }], state === 'loading')} />

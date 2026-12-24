@@ -140,8 +140,8 @@ function PhoneNav() {
 const COMMANDS = [
   { group: 'Do', items: [
     { label: 'Ask Aura to…', hint: 'Give the crew a task', to: '/home', icon: MessageSquare },
-    { label: 'Create an agent', hint: 'Start from a goal', to: '/agents/new/describe', icon: Bot },
-    { label: 'Create a SmartFlow', hint: 'The same steps every time', to: '/smartflows/new/describe', icon: Workflow },
+    { label: 'Create an agent', hint: 'Start from a goal', to: '/agents/new/build', icon: Bot },
+    { label: 'Create a SmartFlow', hint: 'The same steps every time', to: '/smartflows/new/build', icon: Workflow },
     { label: 'Agent or SmartFlow?', hint: 'What each one is for', to: '/new', icon: CircleQuestionMark },
     { label: 'Make a guardrail', hint: 'Answer three questions', to: '/governance/guardrails/new', icon: ShieldCheck },
     { label: 'All tools', hint: 'Web search, KYC, credit, messages and more', to: '/tool-gateway/catalog', icon: Wrench },

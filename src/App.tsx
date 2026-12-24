@@ -46,11 +46,11 @@ export function App() {
         <Route path="/tasks/:id" element={<TaskScreen />} />
         <Route path="/new" element={<Choose />} />
         <Route path="/agents" element={<AgentsScreen />} />
-        <Route path="/agents/new" element={<Navigate to="/agents/new/describe" replace />} />
+        <Route path="/agents/new" element={<Navigate to="/agents/new/build" replace />} />
         <Route path="/agents/new/:step" element={<NewAgent />} />
         <Route path="/agents/:id/:tab" element={<Example drawn="credit-memo" name="Credit Memo" to="/agents/credit-memo/overview"><AgentScreen /></Example>} />
         <Route path="/smartflows" element={<SmartFlowsScreen />} />
-        <Route path="/smartflows/new" element={<Navigate to="/smartflows/new/describe" replace />} />
+        <Route path="/smartflows/new" element={<Navigate to="/smartflows/new/build" replace />} />
         <Route path="/smartflows/new/:step" element={<NewFlow />} />
         <Route path="/smartflows/:id" element={<Example drawn="sme-credit" name="SME credit decision" to="/smartflows/sme-credit"><Studio /></Example>} />
         <Route path="/connections" element={<ConnectionsScreen />} />
