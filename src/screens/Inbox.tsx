@@ -74,14 +74,14 @@ export function InboxScreen() {
         {unsaved && item.id === 'offer' ? (
           <footer role="alert" className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t-2 border-never bg-surface px-8 py-4 @max-[720px]/app:px-4">
             <CircleAlert size={20} className="shrink-0 self-start text-never" />
-            <p className="min-w-0 flex-1 basis-64"><b className="block font-semibold">Your approval was not saved, so no offer was sent</b><span className="text-ink2">The audit trail did not answer at 09:40. Nothing is sent without a saved signature. You have until 16:00.</span></p>
+            <p className="min-w-0 flex-1 basis-64"><b className="block font-semibold">Your approval was not saved, so no offer was sent</b><span className="text-ink2">The audit trail did not answer at 09:40. You have until 16:00.</span></p>
             <div className="flex gap-2"><Retry onClick={() => { decide('offer', 'approved'); clear(); }} /><Button onClick={clear}>Not now</Button></div>
           </footer>
         ) : <footer className="flex flex-wrap items-center gap-2 border-t border-line bg-surface px-8 py-4 @max-[720px]/app:px-4">
           {done[item.id] ? (
             <>
               <CircleCheck size={20} className="text-allow" />
-              <span className="font-medium">{done[item.id] === 'approved' ? 'Approved. The agent has picked the task back up.' : 'Declined. The agent has stopped and noted why.'}</span>
+              <span className="font-medium">{done[item.id] === 'approved' ? 'Approved. The agent carries on.' : 'Declined. The agent has stopped.'}</span>
               <Button className="ml-auto" onClick={() => decide(item.id)}>Undo</Button>
             </>
           ) : item.id === 'login' ? (
@@ -144,7 +144,7 @@ function OfferBody({ decision, unsaved }: { decision?: Decision; unsaved?: boole
           ].map(([t, src]) => (
             <li key={t} className="flex gap-3"><Check size={16} className="mt-0.5 shrink-0 text-allow" /><span>{t} <span className="inline-flex items-center gap-1 text-sm text-brandink"><FileText size={12} />{src}</span></span></li>
           ))}
-          <li className="flex gap-3"><Clock size={16} className="mt-0.5 shrink-0 text-ask" /><span>One customer buys 38% of its volume. The memo suggests a yearly review instead of a decline.</span></li>
+          <li className="flex gap-3"><Clock size={16} className="mt-0.5 shrink-0 text-ask" /><span>One customer buys 38% of its volume. The memo adds a yearly review.</span></li>
         </ul>
       </Section>
 
@@ -162,7 +162,7 @@ function OfferBody({ decision, unsaved }: { decision?: Decision; unsaved?: boole
 function TakeoverBody() {
   return (
     <>
-      <p className="mt-4 max-w-[62ch]">The Land Registry asks for BankID, which only a person can give. Sign in and the agent carries on from the same page. It never sees your code.</p>
+      <p className="mt-4 max-w-[62ch]">The Land Registry asks for BankID. Sign in and the agent carries on. It never sees your code.</p>
       <div className="mt-5 overflow-hidden rounded-xl border border-line2"><PortalPreview compact /></div>
       <Section title="What the agent does after you sign in" className="mt-8">
         <ol className="list-decimal space-y-1.5 pl-6 marker:text-ink3 [&_li]:pl-1">
@@ -176,9 +176,9 @@ function TakeoverBody() {
 }
 
 const OTHER: Record<string, { lead: string; rows: [string, string, string?][] }> = {
-  sar: { lead: 'Four accounts opened within nine days received 61 deposits just under €10,000, then sent the money to one recipient. The draft report is ready to file.', rows: [['Total received', '€581,400', 'Core Banking'], ['Accounts', '4, same address'], ['Pattern', 'Structuring'], ['Report', '6 pages, 23 sources'], ['File by', '18 Dec 2026, 05:10']] },
-  learn: { lead: 'Your team repaired 14 payments the same way: taking the BIC from the IBAN when the bank code is missing. Payment Repair can do this itself.', rows: [['Would have fixed', '212 of 218 past cases', 'Replayed on 90 days'], ['Would have got wrong', '0'], ['Still asks about', '6 closed banks'], ['Change', 'One paragraph in its instructions']] },
-  budget: { lead: 'AML Triage is using more tokens because alerts rose 31% after the new monitoring rules went live on 8 December.', rows: [['Now', '148M of 170M tokens'], ['Asked for', '200M tokens a month'], ['Forecast', '193M by 31 December'], ['If declined', 'The agent stops around 22 December']] },
+  sar: { lead: 'Four new accounts took 61 deposits just under €10,000, then paid one recipient. The report is drafted.', rows: [['Total received', '€581,400', 'Core Banking'], ['Accounts', '4, same address'], ['Pattern', 'Structuring'], ['Report', '6 pages, 23 sources'], ['File by', '18 Dec 2026, 05:10']] },
+  learn: { lead: 'Your team repaired 14 payments by taking the BIC from the IBAN. Payment Repair can do this alone.', rows: [['Would have fixed', '212 of 218 past cases', 'Replayed on 90 days'], ['Would have got wrong', '0'], ['Still asks about', '6 closed banks'], ['Change', 'One paragraph in its instructions']] },
+  budget: { lead: 'Alerts rose 31% after the new monitoring rules of 8 December.', rows: [['Now', '148M of 170M tokens'], ['Asked for', '200M tokens a month'], ['Forecast', '193M by 31 December'], ['If declined', 'The agent stops around 22 December']] },
 };
 function OtherBody({ id }: { id: string }) {
   const o = OTHER[id];

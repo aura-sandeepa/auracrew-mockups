@@ -125,7 +125,7 @@ export function NewGuardrail() {
       <div className="mx-auto max-w-[1160px] px-8 pt-6 pb-14 @max-[720px]/app:px-4">
         <Link to="/governance/guardrails" className="inline-flex items-center gap-1.5 text-sm text-ink3 hover:text-ink"><ArrowLeft size={14} />Guardrails</Link>
         <h1 className="mt-3 text-title font-semibold">{old ? 'Change a guardrail' : 'New guardrail'}</h1>
-        <p className="mt-1 max-w-[120ch] text-ink3">A guardrail stands between your agents and the outside. It checks what they try to do, and they cannot switch it off or talk it round.</p>
+        <p className="mt-1 max-w-[120ch] text-ink3">Agents cannot switch it off.</p>
         {!old && <div className="mt-4 flex flex-wrap items-center gap-2"><span className="mr-1 text-sm text-ink3">Start from</span>{EXAMPLES.map(([name, x]) => <button key={name} type="button" aria-pressed={a === x} onClick={() => load(x)} className={cx('h-8 rounded-lg border px-3 text-sm', a === x ? 'border-brand bg-brandwash font-medium' : 'border-line text-ink2 hover:border-line2')}>{name}</button>)}</div>}
 
         <div className="mt-7 grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-12 @max-[1180px]/app:grid-cols-1">
@@ -175,7 +175,7 @@ export function NewGuardrail() {
               </> : <p className="mt-6 border-t border-line pt-4 text-ink2">{a.team} made no calls like this last month, so there is nothing to try it on.</p>}
 
               <div className="mt-6 flex flex-wrap items-center justify-between gap-3"><span className="font-semibold">Start by</span><Segmented size="sm" label="Start by" value={start} onChange={setStart} options={[{ value: 'watch', label: 'Watching for 7 days' }, { value: 'on', label: 'Turning it on' }]} /></div>
-              <p className="mt-1.5 text-sm text-ink3">{start === 'watch' ? 'It notes what it would do. Nobody is stopped yet.' : 'For something that cannot wait. It works as soon as it is signed.'}</p>
+              <p className="mt-1.5 text-sm text-ink3">{start === 'watch' ? 'Notes what it would do. Stops nobody.' : 'Works as soon as it is signed.'}</p>
               <div className="mt-5 border-t border-line pt-5">
                 {sent ? <div role="status" className="flex items-center gap-3"><Person name="Anders Rehn" size={30} /><span className="min-w-0 flex-1"><span className="block font-medium">Sent to Anders Rehn</span><span className="block text-sm text-ink3">{start === 'watch' ? 'Starts watching once signed' : 'Goes on once signed'}</span></span><LinkButton to="/governance/guardrails">Done</LinkButton></div>
                   : <><Button variant="primary" className="w-full" disabled={empty} onClick={() => setSent(true)}>Send to Compliance</Button><p className="mt-2 text-center text-sm text-ink3">Anders Rehn signs every guardrail</p></>}

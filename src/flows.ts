@@ -38,39 +38,39 @@ const screen = (stop: string, side = false): FlowStep => ({ id: 'screen', kind: 
 
 export const IDEAS: FlowIdea[] = [
   {
-    id: 'home-claim', name: 'Home claim', noun: 'claims', goal: 'When a customer sends in a home claim, read it, check it against their policy, and pay small, clear claims the same day. A claims handler decides the rest.',
+    id: 'home-claim', name: 'Home claim', noun: 'claims', goal: 'When a home claim arrives, check it against the policy and pay small, clear claims the same day. A claims handler decides the rest.',
     needs: { name: 'Claims Triage', hue: 95, may: 'Read the policy, the claim and past claims', never: 'Pay, or write to the customer' },
     starts: ['A claim arrives on the portal', 'Someone starts it by hand'], missing: 'Ask the customer for what is missing',
     person: { role: 'Claims handler', whens: [['Every time', 40], ['Over €2,000, or unsure', 12], ['Only when unsure', 5]] },
     steps: [start('Form, photos and receipts'),
       { id: 'read', kind: 'agent', title: 'Read the claim', does: 'Turns the form, photos and receipts into checked fields', by: 'document-reader' }, missing(6, 'read'),
-      { id: 'check', kind: 'agent', title: 'Check it against the policy', does: 'Finds the cover and what to pay, and names the clause', by: '' },
-      screen('A match stops the claim and goes to Financial Crime', true),
-      { id: 'rules', kind: 'rules', title: 'Apply the claims rules', does: '9 rules. The same claim always gets the same answer', by: 'Claims rules' },
+      { id: 'check', kind: 'agent', title: 'Check it against the policy', does: 'Finds the cover and what to pay', by: '' },
+      screen('A match goes to Financial Crime', true),
+      { id: 'rules', kind: 'rules', title: 'Apply the claims rules', does: '9 rules, same answer every time', by: 'Claims rules' },
       person('Sees the claim, the clause and the amount'),
       { id: 'final', kind: 'tool', title: 'Pay the claim', does: 'Uses the exact amount that was decided', by: 'Core Banking', tool: 'core-pay', final: true },
-      { id: 'tell', kind: 'tool', title: 'Tell the customer', does: 'The decision and the reason, in plain words', by: 'Outlook', tool: 'mail' }],
-    stopped: 1, signer: ['Sofia Brandt', 'Retail'], rule: 'A receipt seen in an earlier claim always goes to a person.',
-    misses: [{ who: 'Water damage, €1,850', want: 'Refused it', got: 'Paid it', why: 'The receipt was a copy from a claim in March. No step looked for that.', at: 'rules' }, { who: 'Broken window, €310', want: 'Paid it in full', got: 'Took off the excess', why: 'The handler was kinder than the policy. The route followed the policy.', at: 'check' }],
+      { id: 'tell', kind: 'tool', title: 'Tell the customer', does: 'The decision and the reason', by: 'Outlook', tool: 'mail' }],
+    stopped: 1, signer: ['Sofia Brandt', 'Retail'], rule: 'A reused receipt goes to a person.',
+    misses: [{ who: 'Water damage, €1,850', want: 'Refused it', got: 'Paid it', why: 'The receipt was a copy from a March claim.', at: 'rules' }, { who: 'Broken window, €310', want: 'Paid it in full', got: 'Took off the excess', why: 'The handler paid more than the policy allows.', at: 'check' }],
   },
   {
-    id: 'onboarding', name: 'New business customer', noun: 'applications', goal: 'When a company applies for an account, confirm who is signing, find the owners, screen them and score the risk. An analyst decides unless the risk is low.',
+    id: 'onboarding', name: 'New business customer', noun: 'applications', goal: 'When a company applies for an account, find the owners, screen them and score the risk. An analyst decides unless the risk is low.',
     starts: ['An application arrives', 'Someone starts it by hand'], missing: 'Ask the company for what is missing',
     person: { role: 'KYC analyst', whens: [['Every time', 40], ['Medium or high risk', 14], ['Only high risk', 4]] },
     steps: [start('Company number and who applies'),
       { id: 'identity', kind: 'tool', title: 'Confirm who is signing', does: 'Electronic ID, checked against the register', by: 'Signicat', tool: 'eid' },
       { id: 'owners', kind: 'agent', title: 'Find the owners', does: 'Owners, directors and filings from public registers', by: 'registry-lookup' },
       { id: 'read', kind: 'agent', title: 'Read the documents', does: 'Turns accounts and contracts into checked fields', by: 'document-reader', with: true }, missing(11, 'read'),
-      screen('A match stops the application and goes to Financial Crime'),
+      screen('A match goes to Financial Crime'),
       { id: 'rules', kind: 'rules', title: 'Score the risk', does: '12 rules: country, business type, owners and money', by: 'Customer risk score' },
       person('Sees the owners, the score and every source'),
       { id: 'final', kind: 'tool', title: 'Open the account', does: 'Creates the customer and the account', by: 'Core Banking', tool: 'core-open', final: true },
       { id: 'tell', kind: 'tool', title: 'Welcome the customer', does: 'Account number and what happens next', by: 'Outlook', tool: 'mail' }],
-    stopped: 2, signer: ['Marek Olin', 'Business banking'], rule: 'A company younger than 6 months always goes to a person.',
-    misses: [{ who: 'Skagen Import, new company', want: 'Asked for more', got: 'Opened the account', why: 'It was three weeks old with no accounts. No rule looked at age.', at: 'rules' }, { who: 'Havn Studio', want: 'Low risk', got: 'Medium risk', why: 'One owner lives abroad. The analyst knew them already.', at: 'rules' }],
+    stopped: 2, signer: ['Marek Olin', 'Business banking'], rule: 'A company under 6 months old goes to a person.',
+    misses: [{ who: 'Skagen Import, new company', want: 'Asked for more', got: 'Opened the account', why: 'It was three weeks old. No rule checked age.', at: 'rules' }, { who: 'Havn Studio', want: 'Low risk', got: 'Medium risk', why: 'One owner lives abroad. The analyst knew them already.', at: 'rules' }],
   },
   {
-    id: 'mortgage', name: 'Mortgage decision', noun: 'applications', goal: 'When someone applies for a mortgage, read their payslips, get a credit report, value the home and test it against our lending rules. A credit officer decides large loans and every no.',
+    id: 'mortgage', name: 'Mortgage decision', noun: 'applications', goal: 'When someone applies for a mortgage, read the payslips, value the home and test it against our lending rules. A credit officer decides large loans and every no.',
     needs: { name: 'Mortgage Valuation', hue: 130, may: 'Read sales nearby and order a valuation', never: 'Make an offer, or change a value by hand' },
     starts: ['An application arrives', 'An adviser starts it'], missing: 'Ask the applicant for what is missing',
     person: { role: 'Credit officer', whens: [['Every time', 40], ['Over €250,000, or a no', 21], ['Only when it is a no', 7]] },
@@ -78,15 +78,15 @@ export const IDEAS: FlowIdea[] = [
       { id: 'read', kind: 'agent', title: 'Read payslips and statements', does: 'Income and fixed costs, each with its page', by: 'document-reader' }, missing(9, 'read'),
       { id: 'report', kind: 'tool', title: 'Get the credit report', does: 'Score, debts and missed payments', by: 'Credit Bureau', tool: 'credit-score' },
       { id: 'check', kind: 'agent', title: 'Value the home', does: 'Compares the price with recent sales nearby', by: '', with: true },
-      screen('A match stops the application and goes to Financial Crime', true),
-      { id: 'rules', kind: 'rules', title: 'Apply the lending rules', does: '14 rules. The same case always gets the same answer', by: 'Lending rules' },
+      screen('A match goes to Financial Crime', true),
+      { id: 'rules', kind: 'rules', title: 'Apply the lending rules', does: '14 rules, same answer every time', by: 'Lending rules' },
       person('Sees the figures, the failed rules and the offer'),
       { id: 'final', kind: 'tool', title: 'Send the offer', does: 'Uses the exact terms that were decided', by: 'Scrive', tool: 'sign', final: true }],
-    stopped: 1, signer: ['Jonas Feld', 'Lending'], rule: 'Income from a job started in the last 3 months always goes to a person.',
-    misses: [{ who: 'Flat in Bergen, €212,000', want: 'Asked for a contract', got: 'Sent the offer', why: 'The applicant changed job last month. No rule looked at that.', at: 'rules' }, { who: 'House in Moss, €198,000', want: 'Sent the offer', got: 'Asked an officer', why: 'One payslip was blurred, so it was unsure.', at: 'read' }],
+    stopped: 1, signer: ['Jonas Feld', 'Lending'], rule: 'A job under 3 months old goes to a person.',
+    misses: [{ who: 'Flat in Bergen, €212,000', want: 'Asked for a contract', got: 'Sent the offer', why: 'The applicant changed job last month. No rule checked that.', at: 'rules' }, { who: 'House in Moss, €198,000', want: 'Sent the offer', got: 'Asked an officer', why: 'One payslip was blurred, so it was unsure.', at: 'read' }],
   },
   {
-    id: 'sanctions-alert', name: 'Sanctions alert', noun: 'alerts', goal: 'When a payment matches a name on a sanctions list, compare the two people and write it up. Release clear mistakes, and let Financial Crime decide the rest.',
+    id: 'sanctions-alert', name: 'Sanctions alert', noun: 'alerts', goal: 'When a payment matches a sanctions list, compare the two people. Release clear mistakes. Financial Crime decides the rest.',
     starts: ['A payment matches a list', 'Someone starts it by hand'], missing: 'Ask the branch for a date of birth',
     person: { role: 'Financial Crime analyst', whens: [['Every time', 40], ['Anything but a clear mistake', 9], ['Only when unsure', 4]] },
     steps: [start('The payment and the name it matched'),
@@ -96,8 +96,8 @@ export const IDEAS: FlowIdea[] = [
       { id: 'rules', kind: 'rules', title: 'Apply the match rules', does: '6 rules decide what counts as a clear mistake', by: 'Match rules' },
       person('Sees both people side by side'),
       { id: 'final', kind: 'tool', title: 'Release the payment', does: 'The payment goes on, with the reason kept', by: 'Core Banking', tool: 'core-pay', final: true }],
-    stopped: 2, signer: ['Nils Aker', 'Financial Crime'], rule: 'A match with no birth date always goes to a person.',
-    misses: [{ who: 'Payment 55-19812', want: 'Kept it blocked', got: 'Released it', why: 'The list had no birth date, and it read that as a difference.', at: 'rules' }, { who: 'Payment 55-19644', want: 'Released it', got: 'Asked an analyst', why: 'The name was spelled in two alphabets, so it was unsure.', at: 'screen' }],
+    stopped: 2, signer: ['Nils Aker', 'Financial Crime'], rule: 'A match with no birth date goes to a person.',
+    misses: [{ who: 'Payment 55-19812', want: 'Kept it blocked', got: 'Released it', why: 'The list had no birth date.', at: 'rules' }, { who: 'Payment 55-19644', want: 'Released it', got: 'Asked an analyst', why: 'The name was spelled in two alphabets, so it was unsure.', at: 'screen' }],
   },
 ];
 
@@ -168,9 +168,9 @@ function agentFor(s: string) {
 function toStep(text: string, when?: string): Omit<FlowStep, 'id'> {
   const title = cap(text.replace(/^(an?|the) /i, '')), base = { title, ...(when && { when: cap(when), n: 8 }) };
   const who = text.match(PERSON)?.[1];
-  if (who) return { ...base, kind: 'person', does: 'Has 1 working day, then it goes to their manager', by: /^(someone|person|colleague)$/i.test(who) ? 'Team lead' : cap(who), ...(/\bthe rest\b/i.test(text) && { when: 'Anything is left', n: 8 }) };
+  if (who) return { ...base, kind: 'person', does: '1 working day, then their manager', by: /^(someone|person|colleague)$/i.test(who) ? 'Team lead' : cap(who), ...(/\bthe rest\b/i.test(text) && { when: 'Anything is left', n: 8 }) };
   if (WAIT.test(text)) return { ...base, kind: 'wait', does: 'Sends one message and waits up to 5 days', by: 'Email' };
-  if (RULES.test(text)) return { ...base, kind: 'rules', does: 'The same case always gets the same answer', by: 'Lending rules' };
+  if (RULES.test(text)) return { ...base, kind: 'rules', does: 'Same case, same answer', by: 'Lending rules' };
   if (AGENT.test(text)) return { ...base, kind: 'agent', does: 'Shows where every answer came from', by: agentFor(text) };
   const final = FINAL.test(text);
   const mail = !final && /^(tell|email|notify|inform|reply)|^send (it\b|.*(message|email|reply|letter|answer|confirmation|receipt))/i.test(text);
@@ -196,7 +196,7 @@ export function suggest(text: string): { flow: boolean; why: string[] } {
   const person = steps.some((s) => s.kind === 'person'), action = steps.filter((s) => s.kind === 'tool').length, only = steps.some((s) => s.when) && steps.length > 1;
   const why = [steps.length > 2 && 'Several steps follow each other', person && 'A person decides at a fixed point', action > 0 && steps.length > 1 && 'Something is sent, paid or changed along the way', only && steps.length > 2 && 'Some steps only happen in some cases'].filter((x): x is string => !!x);
   const flow = steps.length > 2 || (steps.length > 1 && (person || action > 1));
-  return { flow, why: flow ? why : ['It is one job, with one result', 'How to do it can differ from case to case', 'One worker can do it from start to finish'] };
+  return { flow, why: flow ? why : ['It is one job, with one result', 'The way differs from case to case', 'One worker can do it from start to finish'] };
 }
 
 const BY_HAND = 'Someone starts it by hand';
@@ -221,7 +221,7 @@ export function readText(text: string): FlowIdea {
     starts: trigger ? [trigger, BY_HAND] : [BY_HAND, 'It runs every morning'], missing: 'Ask for what is missing',
     person: { role: 'Team lead', whens: hasPerson || !steps.length ? [] : [['Every time', 40], ['Only when unsure', 5], ['Never', 0]] },
     steps: [start('Starts a new case'), ...steps],
-    stopped: 0, signer: ['Sofia Brandt', 'Retail'], rule: 'When two sources disagree, it always goes to a person.',
-    misses: [{ who: 'Case 2291', want: 'Asked for more', got: 'Finished it', why: 'Two sources gave different answers. Nothing said what to do then.', at }, { who: 'Case 2307', want: 'Finished it', got: 'Asked a person', why: 'One date was hard to read, so it was unsure.', at }],
+    stopped: 0, signer: ['Sofia Brandt', 'Retail'], rule: 'Two sources that disagree go to a person.',
+    misses: [{ who: 'Case 2291', want: 'Asked for more', got: 'Finished it', why: 'Two sources disagreed. No rule covered that.', at }, { who: 'Case 2307', want: 'Finished it', got: 'Asked a person', why: 'One date was hard to read, so it was unsure.', at }],
   };
 }

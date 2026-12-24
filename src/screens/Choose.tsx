@@ -10,7 +10,7 @@ import { JobCard, ownJob, toolsFor } from './NewAgent';
 const COMPARE: [string, string, string][] = [
   ['What is it?', 'A worker with one job', 'A route the work takes'],
   ['Who picks the next step?', 'The agent does', 'You did, in advance'],
-  ['Can it branch or repeat?', 'It goes back and forth as it likes', 'Yes, where you drew it: side by side, only if, back, stop'],
+  ['Can it branch or repeat?', 'Yes, as it likes', 'Yes: side by side, only if, back, stop'],
   ['The same case twice', 'May be worked out differently', 'Always takes the same way'],
   ['Good for', 'Reading, judging, writing, answering', 'Order, approvals, deadlines, proof'],
   ['Models and tools', 'It has its own', 'Its agents bring theirs. A system step has one tool'],
@@ -31,7 +31,7 @@ export function Choose() {
   const said = text.trim(), { flow, why } = suggest(text), idea = IDEAS.find((x) => x.goal === said) ?? readText(text);
   const route = buildRoute(idea, PICKS), job = ownJob(text);
   return (
-    <Page title="What do you need done?" sub="Write it down. Aura tells you if it takes an agent or a SmartFlow.">
+    <Page title="What do you need done?" sub="Write it down. You get an agent or a SmartFlow.">
       <div className="grid grid-cols-[minmax(0,1fr)_428px] items-start gap-12 @max-[1100px]/app:grid-cols-1">
         <div>
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} aria-label="What do you need done?" placeholder="Check each home claim and pay the small ones" className="field-sizing-content block min-h-[108px] w-full resize-none rounded-2xl border border-line2 bg-card px-5 py-4 text-xl leading-7 outline-none placeholder:text-ink3 focus:border-brand" />
@@ -39,7 +39,7 @@ export function Choose() {
           {said && (
             <div role="status" className="mt-8">
               <h2 className="text-2xl leading-7 font-semibold">{flow ? 'This is a SmartFlow' : 'This is an agent'}</h2>
-              <p className="mt-1 text-ink2">{flow ? 'You fix the way the work goes. Agents do some of the steps.' : 'You give it a job. It works out how to do it.'}</p>
+              <p className="mt-1 text-ink2">{flow ? 'You fix the steps. Agents do some.' : 'You give it a job. It finds the way.'}</p>
               <ul className="mt-4 space-y-2">{why.map((x) => <li key={x} className="flex gap-2"><Check size={16} className="mt-0.5 shrink-0 text-allow" />{x}</li>)}</ul>
               <div className="mt-6 flex flex-wrap items-center gap-3">
                 <Button variant="primary" className="h-10 px-5" onClick={() => navigate(flow ? '/smartflows/new/describe' : '/agents/new/describe', { state: { text } })}>{flow ? 'Make this SmartFlow' : 'Make this agent'}<ArrowRight size={16} /></Button>
@@ -53,7 +53,7 @@ export function Choose() {
 
       <Section title="Agents work inside SmartFlows" className="mt-16">
         <div className="grid grid-cols-2 gap-6 @max-[900px]/app:grid-cols-1">
-          <Panel className="flex flex-col rounded-2xl p-6"><h3 className="text-xl font-semibold">An agent, on its own</h3><p className="mt-0.5 text-ink2">Ask it, and it finds its own way to an answer.</p><div className="mt-5 flex flex-1 items-center rounded-xl bg-canvas px-4 py-6"><AgentPicture /></div></Panel>
+          <Panel className="flex flex-col rounded-2xl p-6"><h3 className="text-xl font-semibold">An agent, on its own</h3><p className="mt-0.5 text-ink2">It finds its own way to an answer.</p><div className="mt-5 flex flex-1 items-center rounded-xl bg-canvas px-4 py-6"><AgentPicture /></div></Panel>
           <Panel className="flex flex-col rounded-2xl p-6"><h3 className="text-xl font-semibold">The same agent, in a SmartFlow</h3><p className="mt-0.5 text-ink2">Claims Triage does one step. Rules, people and systems do the rest.</p><div className="mt-5 rounded-xl bg-canvas px-4 pt-5 pb-4 @max-[720px]/app:px-2"><RouteMap route={CLAIM} flow={IDEAS[0]} sel="check" /><RouteKey route={CLAIM} /></div></Panel>
         </div>
       </Section>
@@ -78,7 +78,7 @@ function AgentPicture() {
         <span className="flex shrink-0 flex-col items-center gap-1.5"><Seal name="Claims Triage" hue={95} size={76} /><b className="font-semibold whitespace-nowrap">Claims Triage</b></span>
         {side(['Checks past claims', 'Asks you if unsure'], 'items-start')}
       </div>
-      <p className="mt-6 text-center text-sm text-ink3">In whatever order helps, until it has an answer</p>
+      <p className="mt-6 text-center text-sm text-ink3">Any order, until it has an answer</p>
     </div>
   );
 }

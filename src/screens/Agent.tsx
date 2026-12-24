@@ -47,7 +47,7 @@ function Overview({ a }: { a: Agent }) {
       <div>
         <AgentMap setup={setup} tools={tools} part={part} onPart={setPart} />
         {changed ? <div role="status" className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-askwash px-4 py-3"><span className="min-w-0 flex-1 basis-56"><b className="font-medium">You are editing a draft.</b> <span className="text-ink2">{a.version} stays live until two people sign.</span></span><LinkButton to="/agents/credit-memo/mandate">See the effect</LinkButton></div>
-          : <p className="mt-4 text-sm text-ink3">Select a part to look inside or change it. A change makes a draft; the live version keeps working.</p>}
+          : <p className="mt-4 text-sm text-ink3">Changes go to a draft.</p>}
       </div>
       <PartPanel setup={setup} part={part} tools={tools} setTools={setTools} setModel={setModel} />
     </div>
@@ -71,10 +71,10 @@ function Mandate({ a }: { a: Agent }) {
         <div>
           {groups.map(({ e, rows }, gi) => (
             <div key={e} className={cx(gi > 0 && 'border-t border-line')}>
-              <h2 className={cx('bg-sunken px-4 py-2 text-sm font-semibold', gi === 0 && 'rounded-t-xl')}>{e}<span className="ml-2 font-normal text-ink3">{e === 'Reads' ? 'Looks something up. Nothing changes.' : e === 'Changes data' ? 'Writes to a system or contacts someone.' : 'Books a payment. Off for every agent unless two people agree.'}</span></h2>
+              <h2 className={cx('bg-sunken px-4 py-2 text-sm font-semibold', gi === 0 && 'rounded-t-xl')}>{e}<span className="ml-2 font-normal text-ink3">{e === 'Reads' ? 'Nothing changes' : e === 'Changes data' ? 'Writes, or contacts someone' : 'Off unless two people agree'}</span></h2>
               {rows.map((t) => (
                 <div key={t.id} className="flex items-center gap-3 border-t border-line px-4 py-3 @max-[720px]/app:flex-wrap @max-[720px]/app:justify-end">
-                  <AppTile code={APPS[t.app].code} hue={APPS[t.app].hue} size={30} />
+                  <AppTile of={APPS[t.app]} size={30} />
                   <div className="min-w-0 flex-1 @max-[720px]/app:basis-[calc(100%-42px)]"><p className={cx('truncate font-medium', t.mode === 'never' && 'text-ink3')}>{t.name}</p><p className="truncate text-sm text-ink3">{t.mode === 'ask' ? `Asks a ${(t.approver ?? 'team lead').toLowerCase()}` : t.mode === 'limit' ? `Above that, asks a ${(t.approver ?? 'team lead').toLowerCase()}` : t.plain}</p></div>
                   {t.mode === 'limit' && (
                     <label className="num flex h-8 w-[108px] items-center gap-1 rounded-lg border border-line2 bg-surface px-3 focus-within:border-brand"><span className="text-ink3">€</span><input value={t.limit ?? ''} onChange={(ev) => set(t.id, { limit: ev.target.value })} aria-label={`Limit for ${t.name}`} className="w-full min-w-0 bg-transparent font-medium outline-none" /></label>
@@ -106,7 +106,7 @@ function Mandate({ a }: { a: Agent }) {
         <section className="border-t border-line pt-5">
           <Button variant="primary" className="w-full" disabled={!changed}>{changed ? `Send ${changed} ${changed === 1 ? 'change' : 'changes'} for review` : 'No changes to review'}</Button>
           {changed > 0 && <Button variant="ghost" className="mt-1.5 w-full" onClick={() => setTools(MANDATE_TOOLS)}>Discard</Button>}
-          <p className="mt-2 text-sm text-ink3">A second person signs every change to a high-risk agent’s mandate.</p>
+          <p className="mt-2 text-sm text-ink3">A second person signs every change.</p>
         </section>
       </aside>
     </div>
@@ -153,8 +153,8 @@ function Performance({ a }: { a: Agent }) {
 }
 
 const SUGGESTIONS = [
-  { id: 's1', title: 'Ask for the inventory list on day one', found: 'In 23 of 41 seafood and farming cases it asked for the inventory list two days in. Applicants waited for a second email.', before: 'Ask for the latest accounts and ownership documents.', after: 'Ask for the latest accounts, ownership documents and, for seasonal businesses, a dated inventory list.', effect: 'Saves about 1.8 days per case', where: 'Instructions' },
-  { id: 's2', title: 'Stop using the 2024 sector note', found: 'Eight memos quoted margins that the 2026 note replaced. Officers corrected each one.', before: 'Sector notes: seafood 2024', after: 'Sector notes: seafood 2026', effect: 'Would have avoided 8 corrections', where: 'Knowledge' },
+  { id: 's1', title: 'Ask for the inventory list on day one', found: 'In 23 of 41 seasonal cases it asked for the inventory list two days late.', before: 'Ask for the latest accounts and ownership documents.', after: 'Ask for the latest accounts, ownership documents and, for seasonal businesses, a dated inventory list.', effect: 'Saves about 1.8 days per case', where: 'Instructions' },
+  { id: 's2', title: 'Stop using the 2024 sector note', found: 'Eight memos quoted margins the 2026 note replaced.', before: 'Sector notes: seafood 2024', after: 'Sector notes: seafood 2026', effect: 'Would have avoided 8 corrections', where: 'Knowledge' },
   { id: 's3', title: 'Raise the offer limit to €300,000', found: 'Officers approved all 14 offers between €250,000 and €300,000 without changes.', before: 'Create a facility offer: up to €250,000', after: 'Create a facility offer: up to €300,000', effect: 'Changes its mandate, so two people must sign', where: 'Mandate' },
 ];
 
@@ -164,7 +164,7 @@ function Improve() {
   const s = SUGGESTIONS.find((x) => x.id === sel)!;
   return (
     <div>
-      <p className="mb-5 flex max-w-[70ch] items-start gap-2 text-ink2"><Sparkles size={16} className="mt-0.5 shrink-0 text-brandink" />Each night Credit Memo rereads its work and compares it with what people changed. Nothing here takes effect until someone accepts it.</p>
+      <p className="mb-5 flex max-w-[70ch] items-start gap-2 text-ink2"><Sparkles size={16} className="mt-0.5 shrink-0 text-brandink" />From what people changed. You accept each one.</p>
       <div className="grid grid-cols-[320px_minmax(0,1fr)] gap-8 @max-[1180px]/app:grid-cols-1">
         <ul className="space-y-1">
           {SUGGESTIONS.map((x) => (

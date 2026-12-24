@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowDown, ArrowRight, ArrowUp, BookOpen, Check, CircleStop, Columns2, CornerLeftUp, Cpu, FileText, Plus, RefreshCw, Sparkles, Trash2, Undo2, Workflow, X } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUp, BookOpen, Check, CircleStop, Columns2, CornerLeftUp, Cpu, FileText, Plus, Pencil, RefreshCw, Lightbulb, Trash2, Undo2, Workflow, X } from 'lucide-react';
 import { sourceOf, toolById, turnOn, useCatalog } from '../catalog';
 import { AGENTS, agentById } from '../data';
 import { backTo, buildRoute, groupsOf, groupStart, IDEAS, moved, readSentence, readText, shapeOf, toolsOf, without, type FlowIdea, type FlowStep, type StepKind } from '../flows';
@@ -68,7 +68,7 @@ export function NewFlow() {
     <StepsFrame steps={STEPS} at={at} onGo={go} back={{ to: '/smartflows', label: 'Back to SmartFlows' }}
       mark={<span className="grid size-[30px] shrink-0 place-items-center rounded-lg bg-brandwash text-brandink"><Workflow size={16} /></span>}
       name={at === 0 ? 'New SmartFlow' : <input value={name} onChange={(e) => setName(e.target.value)} aria-label="Name of this SmartFlow" title="Rename" size={Math.max(10, name.length)} className="-ml-1.5 field-sizing-content max-w-[260px] rounded-md bg-transparent px-1.5 font-semibold text-ellipsis outline-none hover:bg-select focus:bg-select focus:ring-2 focus:ring-brand/40 @max-[720px]/app:max-w-[150px]" />}
-      sub={at === 0 ? 'A route of steps. Nothing runs until you go live' : 'SmartFlow draft, saved just now'}
+      sub={at === 0 ? 'Nothing runs until you go live' : 'SmartFlow draft, saved just now'}
       next={at === 1 && bad > 0 ? <Button onClick={() => document.getElementById('route-checks')?.scrollIntoView({ block: 'center', behavior: 'smooth' })} className="ml-3 @max-[720px]/app:ml-0">{count(bad, 'thing')} to fix</Button>
         : at > 0 && at < 3 && <Button variant={at === 1 || passed ? 'primary' : 'secondary'} onClick={() => go(at + 1)} className="ml-3 @max-[720px]/app:ml-0">{at === 1 ? 'Test it' : 'Go live'}<ArrowRight size={16} /></Button>}>
       {at === 0 ? <Describe flow={flow} text={text} picks={picks} route={route} begin={begin} lost={lost?.past.length ?? 0} restore={restore} onNext={() => go(1)} />
@@ -115,7 +115,7 @@ function Describe({ flow, text, picks, route, begin, lost, restore, onNext }: { 
   return (
     <div className="mx-auto grid max-w-[1200px] grid-cols-[minmax(0,1fr)_428px] items-start gap-12 px-8 pt-10 pb-14 @max-[1100px]/app:grid-cols-1 @max-[720px]/app:px-4 @max-[720px]/app:pt-6"><div>
       <h1 className="text-title font-semibold text-balance">What should happen, from start to finish?</h1>
-      <p className="mt-2 text-ink3">Say the steps. Aura draws the route. Agents do some of them. <Link to="/new" className="font-medium text-brandink hover:underline">Agent or SmartFlow?</Link></p>
+      <p className="mt-2 text-ink3">Say the steps. You get a route. <Link to="/new" className="font-medium text-brandink hover:underline">Agent or SmartFlow?</Link></p>
       <div className="mt-6 rounded-2xl border border-line2 bg-card focus-within:border-brand">
         <textarea value={text} onChange={(e) => type(e.target.value)} rows={3} aria-label="What should happen" placeholder="When a customer reports a lost card, block it, check the last payments and send a new card." className="field-sizing-content block min-h-[108px] w-full resize-none rounded-2xl bg-transparent px-5 pt-4 pb-2 text-xl leading-7 outline-none placeholder:text-ink3" />
         {from?.[0] === flow.id && !choosing && <p className="mx-5 mb-2 flex items-center gap-2 text-sm text-ink2"><BookOpen size={14} className="shrink-0 text-ink3" />Read from “{from[1]}”</p>}
@@ -136,9 +136,9 @@ function Describe({ flow, text, picks, route, begin, lost, restore, onNext }: { 
       </div>
       {lost > 0 && <p role="status" className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-askwash px-4 py-3 text-ink2"><span className="flex-1">The route was drawn again, without the {lost === 1 ? 'change' : `${lost} changes`} you made by hand.</span><Button size="sm" icon={Undo2} onClick={restore}>Bring {lost === 1 ? 'it' : 'them'} back</Button></p>}
       {empty ? (
-        <div className="mt-8 flex flex-wrap items-center gap-4"><Button className="h-10 px-5" onClick={onNext}>Build it step by step<ArrowRight size={16} /></Button><span className="text-sm text-ink3">Or write a sentence above, and Aura lines up the steps.</span></div>
+        <div className="mt-8 flex flex-wrap items-center gap-4"><Button className="h-10 px-5" onClick={onNext}>Build it step by step<ArrowRight size={16} /></Button><span className="text-sm text-ink3">Or write a sentence above.</span></div>
       ) : <>
-        <h2 className="mt-11 flex items-center gap-2 text-xl font-semibold"><Sparkles size={16} className="text-brandink" />{asks.length === 2 ? 'Two' : 'Three'} things Aura needs to know</h2>
+        <h2 className="mt-11 flex items-center gap-2 text-xl font-semibold">{asks.length === 2 ? 'Two' : 'Three'} questions</h2>
         <dl className="mt-3 border-t border-line">
           {asks.map(([q, options, i]) => (
             <div key={i} className="grid grid-cols-[190px_1fr] items-center gap-4 border-b border-line py-4 @max-[720px]/app:grid-cols-1 @max-[720px]/app:gap-2">
@@ -215,7 +215,7 @@ function Route({ flow, route, edit, undo, checks }: { flow: FlowIdea; route: Flo
     <div className={TWO_COLS}>
       <div>
         <h1 className="text-title font-semibold text-balance">{route.length < 2 ? 'Add the first step' : `${route.length} steps, the same way every time`}</h1>
-        <div className="mt-2 mb-5 flex flex-wrap items-center gap-x-3 gap-y-2"><p className="min-w-0 flex-1 basis-60 text-ink3">{route.length < 2 ? 'What happens once it has started?' : shapeOf(route) ? `${shapeOf(route)}.` : 'One after another. Select a step to run it beside another.'}</p>{route.length > 1 && <Segmented size="sm" label="Show the route as" value={view} onChange={setView} options={[{ value: 'list', label: 'List' }, { value: 'map', label: 'Map' }]} />}<Button size="sm" icon={Undo2} disabled={!undo} onClick={undo} className="h-8">Undo</Button></div>
+        <div className="mt-2 mb-5 flex flex-wrap items-center gap-x-3 gap-y-2"><p className="min-w-0 flex-1 basis-60 text-ink3">{route.length < 2 ? 'What happens once it has started?' : shapeOf(route) ? `${shapeOf(route)}.` : 'Select a step to run it beside another.'}</p>{route.length > 1 && <Segmented size="sm" label="Show the route as" value={view} onChange={setView} options={[{ value: 'list', label: 'List' }, { value: 'map', label: 'Map' }]} />}<Button size="sm" icon={Undo2} disabled={!undo} onClick={undo} className="h-8">Undo</Button></div>
         {view === 'map' && route.length > 1 ? <div className="rounded-2xl bg-canvas px-4 pt-5 pb-4"><RouteMap route={route} flow={flow} max={540} sel={s.id} onSel={show} /><RouteKey route={route} /></div> : <>
         <ol aria-label="Route">
           {groupsOf(route).map((g, k, all) => {
@@ -269,7 +269,7 @@ function Route({ flow, route, edit, undo, checks }: { flow: FlowIdea; route: Flo
           {i > 0 && <div className="mt-6 flex items-center gap-2 border-t border-line pt-4"><Button size="sm" icon={ArrowUp} disabled={!moved(route, s.id, -1)} onClick={() => move(-1)}>Earlier</Button><Button size="sm" icon={ArrowDown} disabled={!moved(route, s.id, 1)} onClick={() => move(1)}>Later</Button><Button size="sm" variant="ghost" icon={Trash2} className="ml-auto" onClick={remove}>Remove</Button></div>}
         </Panel>
         <section id="route-checks" aria-label="Aura checks the route" className="mt-8">
-          <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold"><Sparkles size={16} className="text-brandink" />{bad > 1 ? `${bad} things to fix first` : bad ? 'One thing to fix first' : 'This route is safe to test'}</h2>
+          <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold"><Lightbulb size={16} className="text-brandink" />{bad > 1 ? `${bad} things to fix first` : bad ? 'One thing to fix first' : 'This route is safe to test'}</h2>
           <Checks rows={rows} />
         </section>
         <Uses route={route} flow={flow} show={show} connect={setConnect} />
@@ -347,7 +347,7 @@ function Uses({ route, flow, show, connect }: { route: FlowStep[]; flow: FlowIde
   return (
     <section className="mt-8">
       <h2 className="text-lg font-semibold">What it uses</h2>
-      <p className="mb-3 text-ink3">Agents bring their own model and tools. Every other step has one tool or none.</p>
+      <p className="mb-3 text-ink3">Agents bring their own model and tools.</p>
       <ul className="border-t border-line">
         {models.map((m) => <li key={m} className="flex min-h-[45px] items-center gap-3 border-b border-line py-2"><span className="grid size-7 shrink-0 place-items-center rounded-lg bg-ink/7 text-ink2"><Cpu size={14} /></span><span className="min-w-0 flex-1">{m}</span>{users(agents.filter((s) => modelOf(s) === m))}</li>)}
         {ids.map((id) => { const t = toolById(id)!, st = stateOf(t); return <li key={id} className="flex min-h-[45px] items-center gap-3 border-b border-line py-2"><ToolMark tool={t} size={28} /><span className="min-w-0 flex-1 truncate">{t.name}<span className="ml-2 text-sm text-ink3">{sourceOf(t)}</span></span>{st !== 'on' && <Button size="sm" onClick={() => (t.app ? connect(t.app) : turnOn(t.id))}>{t.app ? 'Connect' : 'Switch on'}</Button>}{users(all.filter((x) => x.tool === id).map((x) => x.by))}</li>; })}
@@ -360,7 +360,7 @@ function Uses({ route, flow, show, connect }: { route: FlowStep[]; flow: FlowIde
 function Missing({ needs, role, onAgent, onPerson }: { needs: NonNullable<FlowIdea['needs']>; role: string; onAgent: () => void; onPerson: () => void }) {
   return (
     <div className="mt-5">
-      <p className="text-ink2">None of your agents does this yet. Aura can draft one for this step.</p>
+      <p className="text-ink2">No agent does this yet. Draft one for this step.</p>
       <div className="mt-3 rounded-xl border border-line px-4 py-3"><span className="flex items-center gap-3"><Seal name={needs.name} hue={needs.hue} size={32} /><b className="font-semibold">{needs.name}</b></span><dl className="mt-2">{[['May', needs.may], ['Never', needs.never]].map(([k, v]) => <div key={k} className="grid grid-cols-[56px_1fr] py-1"><dt className="text-ink3">{k}</dt><dd>{v}</dd></div>)}</dl></div>
       <div className="mt-4 flex flex-wrap gap-2"><Button variant="primary" onClick={onAgent}>Draft this agent</Button><Button onClick={onPerson}>Let a {low(role)} do it</Button></div>
     </div>
@@ -384,13 +384,13 @@ function TellAura({ flow, route, early, insert, remove }: { flow: FlowIdea; rout
     else if (gone) {
       const words = gone[1].toLowerCase().split(/\W+/).filter((w) => w.length > 3 && w !== 'step');
       const s = route.slice(1).find((x) => words.some((w) => `${x.title} ${x.by}`.toLowerCase().includes(w)));
-      if (s) { remove(s); setNote(`Removed “${s.title}”. Undo brings it back.`); } else { setNote('No step has that name. Use a word from the step.'); return; }
+      if (s) { remove(s); setNote(`Removed “${s.title}”. Undo brings it back.`); } else { setNote('No step has that name.'); return; }
     } else add(early, ...readSentence(t));
     setQ('');
   };
   return (
     <div className="mt-3">
-      <div className="flex items-center gap-2 rounded-xl border border-line2 bg-card py-1.5 pr-1.5 pl-4 focus-within:border-brand"><Sparkles size={16} className="shrink-0 text-brandink" /><input value={q} onChange={(e) => { setQ(e.target.value); setNote(''); }} onKeyDown={(e) => e.key === 'Enter' && send()} placeholder="Tell Aura what to add or remove" aria-label="Tell Aura what to add or remove" className="h-8 w-full min-w-0 bg-transparent outline-none placeholder:text-ink3" /><button type="button" aria-label="Send" onClick={send} className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand text-white"><ArrowUp size={16} /></button></div>
+      <div className="flex items-center gap-2 rounded-xl border border-line2 bg-card py-1.5 pr-1.5 pl-4 focus-within:border-brand"><Pencil size={16} className="shrink-0 text-brandink" /><input value={q} onChange={(e) => { setQ(e.target.value); setNote(''); }} onKeyDown={(e) => e.key === 'Enter' && send()} placeholder="Say what to add or remove" aria-label="Say what to add or remove" className="h-8 w-full min-w-0 bg-transparent outline-none placeholder:text-ink3" /><button type="button" aria-label="Send" onClick={send} className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand text-white"><ArrowUp size={16} /></button></div>
       <p role="status" className={cx('text-sm text-ink2', note && 'mt-2')}>{note}</p>
       {ideas.length > 0 && <div className="mt-2 flex flex-wrap gap-2">{ideas.map((x) => <button key={x.say} type="button" onClick={() => add(x.at, x.step)} className="min-h-8 rounded-lg border border-line px-3 text-left text-sm text-ink2 hover:border-line2">{x.say}</button>)}</div>}
       <p className="mt-6 text-sm text-ink3">Rather draw it? <Link to={`/smartflows/${flow.id}`} className="font-medium text-brandink hover:underline">Open it on the canvas</Link></p>
@@ -444,7 +444,7 @@ function Test({ flow, route, edit, checks, fixed, tested, setTested, onBack }: {
         </div>
       </div>
       <Panel className="h-fit rounded-2xl px-6 pt-5 pb-6">
-        {running ? <div role="status"><h2 className="flex items-center gap-2 text-xl font-semibold"><RefreshCw size={16} className="animate-spin text-brandink motion-reduce:animate-none" />Comparing</h2><p className="mt-2 text-ink2">Each result is held against what your team decided at the time.</p></div> : <>
+        {running ? <div role="status"><h2 className="flex items-center gap-2 text-xl font-semibold"><RefreshCw size={16} className="animate-spin text-brandink motion-reduce:animate-none" />Comparing</h2><p className="mt-2 text-ink2">Compared with what your team decided.</p></div> : <>
           <h2 className="text-xl font-semibold">{fixed ? 'One ended differently' : 'Two ended differently'}</h2>
           {!fixed && <div className="mt-3"><Segmented size="sm" label="Case" value={String(sel)} onChange={(v) => setPick(Number(v))} options={flow.misses.map((x, i) => ({ value: String(i), label: x.who.split(',')[0] }))} /></div>}
           <div className="mt-5 flex items-center justify-between gap-3"><h3 className="text-lg font-semibold">{m.who}</h3><Badge tone={sel === 0 ? 'never' : 'neutral'}>{sel === 0 ? 'Serious' : 'Not serious'}</Badge></div>
@@ -452,12 +452,12 @@ function Test({ flow, route, edit, checks, fixed, tested, setTested, onBack }: {
           <p className="mt-3 text-ink2">{m.why}</p>
           {sel === 0 ? (
             <div className="mt-5 border-t border-line pt-5">
-              <p className="flex items-center gap-2 font-medium"><Sparkles size={16} className="text-brandink" />Aura would add one rule</p>
+              <p className="flex items-center gap-2 font-medium"><Lightbulb size={16} className="text-brandink" />Suggested: one new rule</p>
               <p className="mt-2 flex gap-3 rounded-lg bg-allowwash px-4 py-2"><span className="font-semibold text-allow" aria-label="Added">+</span>{flow.rule}</p>
               <Button variant="primary" className="mt-4 w-full" icon={RefreshCw} onClick={() => edit(withRule(flow, route))}>Add it and test again</Button>
               <Button className="mt-2 w-full" onClick={onBack}>Change the route myself</Button>
             </div>
-          ) : <p className="mt-4 flex items-center gap-2 border-t border-line pt-4 text-ink2"><Check size={16} className="shrink-0 text-allow" />{fixed ? 'Nothing holds you back. You can go live.' : 'This one does not hold you back.'}</p>}
+          ) : <p className="mt-4 flex items-center gap-2 border-t border-line pt-4 text-ink2"><Check size={16} className="shrink-0 text-allow" />{fixed ? 'You can go live.' : 'This one does not hold you back.'}</p>}
         </>}
       </Panel>
     </div>
@@ -480,16 +480,16 @@ function Launch({ flow, route, safe, passed, go }: { flow: FlowIdea; route: Flow
   return (
     <div className={TWO_COLS}>
       <div>
-        <h1 className="text-title font-semibold text-balance">{ready ? 'Ready. Two people have to sign.' : 'Something is left before you can ask for signatures'}</h1>
+        <h1 className="text-title font-semibold text-balance">{ready ? 'Ready. Two people have to sign.' : 'Something is left before signatures'}</h1>
         <div className="mt-5"><Checks rows={rows} /></div>
         {agents.length > 0 && <Section title="The agents in it" className="mt-10">
           <ul className="border-t border-line">{agents.map((s) => <li key={s.id} className="flex items-center gap-3 border-b border-line py-3"><Mark s={s} f={flow} size={30} /><span className="min-w-0 flex-1"><span className="block font-medium">{doer(s, flow)}</span><span className="block text-sm text-ink3">{s.title}</span></span>{s.by === 'new' ? <Badge tone="info">Goes live with it</Badge> : <span className="num text-sm text-ink3">Live, {agentById(s.by).version}</span>}</li>)}</ul>
-          <p className="mt-3 text-sm text-ink3">It keeps these versions. When an agent changes, you test the route again before it moves to the new one.</p>
+          <p className="mt-3 text-sm text-ink3">It keeps these versions until you test again.</p>
         </Section>}
       </div>
       <StartPlan sent={sent} signers={[flow.signer, ['Anders Rehn', 'Risk']]} steps={[
         ['Two people sign', sent ? 'Sent just now. You will hear in your inbox.' : 'Never the person who built it'],
-        ['Runs beside your team for 3 days', 'It changes nothing. You compare its results with theirs.'],
+        ['Runs beside your team for 3 days', 'It changes nothing. You compare results.'],
         [`Takes 1 ${one} in 10`, 'For a week, or until you say so'],
         [`Takes every ${one}`, `You can pause it at any time. Open ${flow.noun} finish on the version they started with.`],
       ]}>

@@ -19,6 +19,7 @@ import { Governance } from './screens/Governance';
 import { NewGuardrail } from './screens/NewGuardrail';
 import { Monitoring, RunScreen } from './screens/Monitoring';
 import { LlmGateway, ToolGateway } from './screens/Gateways';
+import { AgentGateway } from './screens/AgentGateway';
 import { SettingsScreen } from './screens/Settings';
 
 /** Pages that became a tab somewhere else. */
@@ -70,6 +71,8 @@ export function App() {
         <Route path="/tool-gateway/:tab" element={<ToolGateway />} />
         <Route path="/llm-gateway" element={<Navigate to="/llm-gateway/models" replace />} />
         <Route path="/llm-gateway/:tab" element={<LlmGateway />} />
+        <Route path="/agent-gateway" element={<Navigate to="/agent-gateway/teams" replace />} />
+        <Route path="/agent-gateway/:tab" element={<AgentGateway />} />
         {Object.entries(MOVED).map(([from, to]) => <Route key={from} path={from} element={<Navigate to={to} replace />} />)}
         <Route path="/audit" element={<AuditScreen />} />
         <Route path="/settings/:tab" element={<SettingsScreen />} />

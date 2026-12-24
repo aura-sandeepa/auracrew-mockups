@@ -47,7 +47,7 @@ export function ConnectionsScreen() {
   const joined = ROWS.filter((r) => r.health !== 'none' || connected(r.id)).length;
   if (state === 'empty') return <ConnectionsEmpty />;
   return (
-    <Page title="Connections" sub="The systems you are signed in to. Each one brings tools, which you give to agents and SmartFlow steps."
+    <Page title="Connections" sub="Systems you are signed in to."
       actions={<><SearchField placeholder="Search connections" value={q} onChange={setQ} className="w-60" /><LinkButton to="/tool-gateway/catalog">See every tool</LinkButton></>}
       tabs={<Tabs value={tab} onChange={setTab} items={withoutCounts([{ id: 'all', label: 'All', count: ROWS.length }, { id: 'on', label: 'Connected', count: joined }, { id: 'off', label: 'Available', count: ROWS.length - joined }], state === 'loading')} />}>
       {state === 'loading' ? <ConnectionsLoading /> : <div className="space-y-8">
@@ -58,18 +58,18 @@ export function ConnectionsScreen() {
                 const app = APPS[r.id], bad = r.health === 'expired';
                 if (bad && refused) return (
                   <li key={r.id} role="alert" className="flex flex-wrap items-start gap-x-4 gap-y-3 px-4 py-4">
-                    <AppTile code={app.code} hue={app.hue} size={36} />
+                    <AppTile of={app} size={36} />
                     <div className="min-w-0 flex-1 basis-64">
                       <p><span className="font-semibold">{app.name}</span> <span className="ml-1.5 inline-flex items-center gap-1 font-medium text-never @max-[720px]/app:ml-0"><CircleAlert size={14} />Signing in again did not work</span></p>
                       <p className="mt-1 max-w-[64ch] text-ink2">Our certificate for {app.name} ran out at 07:30 today, so it refuses every sign-in. Someone in IT has to upload a new one.</p>
-                      <p className="mt-2 max-w-[64ch] text-ink2"><b className="font-medium text-ink">What waits:</b> 14 tasks in KYC Refresh. They carry on by themselves once it works. Early Collections is already paused.</p>
+                      <p className="mt-2 max-w-[64ch] text-ink2"><b className="font-medium text-ink">What waits:</b> 14 tasks in KYC Refresh wait. Early Collections is paused.</p>
                     </div>
                     {sent ? <p className="flex items-center gap-1.5 font-medium"><Check size={16} className="text-allow" />Sent to IT just now</p> : <div className="flex gap-2"><Button size="sm" variant="primary" onClick={() => setSent(true)}>Send to IT</Button><Button size="sm">Upload certificate</Button></div>}
                   </li>
                 );
                 return (
                   <li key={r.id} className={cx('flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4', i > 0 && 'border-t border-line')}>
-                    <AppTile code={app.code} hue={app.hue} size={36} />
+                    <AppTile of={app} size={36} />
                     <div className="min-w-0 flex-1 basis-64"><p><Link to="/connections/core" className="font-semibold hover:text-brandink">{app.name}</Link> <span className={cx('ml-1.5 inline-flex items-center gap-1 font-medium @max-[720px]/app:ml-0', bad ? 'text-never' : 'text-ask')}>{bad ? <CircleAlert size={14} /> : <TriangleAlert size={14} />}{TROUBLE[r.id].what}</span></p><p className="text-ink2">{TROUBLE[r.id].effect}</p></div>
                     {bad ? <Button size="sm" variant="primary" icon={RefreshCw} onClick={() => setFixed(true)}>Sign in again</Button> : <Button size="sm">Tell me when it recovers</Button>}
                   </li>
@@ -86,7 +86,7 @@ export function ConnectionsScreen() {
                 const app = APPS[r.id];
                 return (
                   <Link key={r.id} to="/connections/core" className={cx(COLS, 'group py-2 hover:bg-sunken', i === 0 ? 'border-t border-line @max-[900px]/app:border-t-0' : 'border-t border-line', i === on.length - 1 && 'rounded-b-xl')}>
-                    <span className="flex min-w-0 items-center gap-3"><AppTile code={app.code} hue={app.hue} size={30} /><span className="min-w-0"><span className="block truncate font-medium group-hover:text-brandink">{app.name}</span><span className="block truncate text-sm text-ink3">{app.kind}</span></span></span>
+                    <span className="flex min-w-0 items-center gap-3"><AppTile of={app} size={30} /><span className="min-w-0"><span className="block truncate font-medium group-hover:text-brandink">{app.name}</span><span className="block truncate text-sm text-ink3">{app.kind}</span></span></span>
                     <span className={cx('num text-ink2', WIDE)}>{r.reads} read{r.writes > 0 && <span className="text-ink">, {r.writes} change data</span>}</span>
                     <span className={cx('flex -space-x-1.5', WIDE)}>{r.used.map((id) => <span key={id} title={agentById(id).name}><Seal name={agentById(id).name} hue={agentById(id).hue} size={22} /></span>)}</span>
                     <span className={cx('num text-right text-ink2', WIDE)}>{r.calls}</span>
@@ -100,11 +100,11 @@ export function ConnectionsScreen() {
         {off.length > 0 && (
           <Section title="Ready to connect">
             <ul className="grid grid-cols-3 gap-x-10 @max-[900px]/app:grid-cols-1">
-              {off.map((r) => <li key={r.id} className="flex items-center gap-3 border-t border-line py-3"><AppTile code={APPS[r.id].code} hue={APPS[r.id].hue} size={30} /><span className="min-w-0 flex-1"><span className="block truncate font-medium">{APPS[r.id].name}</span><span className="block truncate text-sm text-ink3">{APPS[r.id].kind}</span></span><Button size="sm" onClick={() => setConnect(r.id)}>Connect</Button></li>)}
+              {off.map((r) => <li key={r.id} className="flex items-center gap-3 border-t border-line py-3"><AppTile of={APPS[r.id]} size={30} /><span className="min-w-0 flex-1"><span className="block truncate font-medium">{APPS[r.id].name}</span><span className="block truncate text-sm text-ink3">{APPS[r.id].kind}</span></span><Button size="sm" onClick={() => setConnect(r.id)}>Connect</Button></li>)}
             </ul>
           </Section>
         )}
-        {!match.length && <p className="py-16 text-center text-ink3">No connection by that name. You can add any API or MCP server.</p>}
+        {!match.length && <p className="py-16 text-center text-ink3">No connection by that name.</p>}
       </div>}
       {connect && <ConnectDialog app={connect} onClose={() => setConnect(undefined)} />}
     </Page>
@@ -137,7 +137,7 @@ export function ConnectionScreen() {
       <div className="mx-auto max-w-[1160px] px-8 pt-6 pb-14 @max-[720px]/app:px-4">
         <Link to="/connections" className="inline-flex items-center gap-1.5 text-sm text-ink3 hover:text-ink"><ArrowLeft size={14} />Connections</Link>
         <header className="mt-3 flex flex-wrap items-center gap-4">
-          <AppTile code={a.code} hue={a.hue} size={56} />
+          <AppTile of={a} size={56} />
           <div className="min-w-0 flex-1 basis-64"><h1 className="text-title font-semibold">{a.name}</h1><p className="text-ink3">{a.kind}, inside your network. Signs in as its own service account.</p></div>
           <Badge tone="allow" icon={Check}>Healthy</Badge><Button>Test</Button><Button variant="danger">Disconnect</Button>
         </header>

@@ -29,7 +29,7 @@ export function SkillsScreen() {
     <div className="flex h-full">
       <section className={cx('scroll w-[352px] shrink-0 border-r border-line px-5 pt-8 pb-8 @max-[900px]/app:w-full', state === 'error' && '@max-[900px]/app:hidden')}>
         <div className="flex items-center justify-between px-2"><h1 className="text-title font-semibold">Skills</h1><Button size="sm" variant="primary" icon={Plus}>New skill</Button></div>
-        <p className="mt-1 mb-4 px-2 text-ink3">How your best people do a job, written once for every agent.</p>
+        <p className="mt-1 mb-4 px-2 text-ink3">How a job is done well, written once.</p>
         <SearchField placeholder="Search skills" className="mx-2 mb-3" />
         {state === 'loading' ? <SkillListLoading /> : <ul>
           {SKILLS.map((x, i) => (
@@ -42,7 +42,7 @@ export function SkillsScreen() {
       </section>
       <section className={cx('scroll min-w-0 flex-1', state !== 'error' && '@max-[900px]/app:hidden')}>
         {state === 'loading' ? <div className="mx-auto max-w-[1080px] px-10 pt-8"><SkillLoading /></div> : state === 'error' ? (
-          <div className="px-10 pt-8 @max-[720px]/app:px-4 @max-[720px]/app:pt-5"><button type="button" onClick={clear} className="mb-6 hidden items-center gap-2 font-medium text-ink2 @max-[900px]/app:flex"><ArrowLeft size={16} />Skills</button><Problem title={`“${s.name}” did not open`} still={['Agents keep using v7, the version they already have', 'The other skills open as usual']} actions={<Retry onClick={retry} />} code="SK-2093, 17 Dec 09:40"><p>The list loaded, but this skill did not.</p></Problem></div>
+          <div className="px-10 pt-8 @max-[720px]/app:px-4 @max-[720px]/app:pt-5"><button type="button" onClick={clear} className="mb-6 hidden items-center gap-2 font-medium text-ink2 @max-[900px]/app:flex"><ArrowLeft size={16} />Skills</button><Problem title={`“${s.name}” did not open`} still={['Agents keep using v7', 'The other skills open as usual']} actions={<Retry onClick={retry} />} code="SK-2093, 17 Dec 09:40"><p>This skill did not load.</p></Problem></div>
         ) : <div className="mx-auto max-w-[1080px] px-10 pt-8 pb-12">
           <div className="flex items-start justify-between gap-4"><h2 className="text-title font-semibold">{s.name}</h2><div className="flex items-center gap-2"><Segmented size="sm" label="View" value={tab} onChange={setTab} options={[{ value: 'read', label: 'Skill' }, { value: 'history', label: 'History' }]} /><Button size="sm">Edit</Button></div></div>
           <p className="mt-1 text-lg text-ink2">{s.when}</p>
@@ -65,8 +65,8 @@ export function SkillsScreen() {
               </section>
               <section className="border-t border-line pt-4"><h3 className="text-sm text-ink3">Tests passed</h3><p className="mt-0.5 font-semibold">{s.pass}</p><p className="text-sm text-ink2">{s.note}</p></section>
               <section className="border-t border-line pt-4"><h3 className="mb-3 text-sm text-ink3">Used by</h3><ul className="space-y-3">{s.used.map((id) => <li key={id}><Link to={`/agents/${id}/overview`} className="hover:text-brandink"><AgentName id={id} size={24} /></Link></li>)}</ul></section>
-              <section className="border-t border-line pt-4"><h3 className="mb-3 text-sm text-ink3">Needs</h3><ul className="space-y-3">{s.apps.map((k) => <li key={k} className="flex items-center gap-3"><AppTile code={APPS[k].code} hue={APPS[k].hue} size={24} />{APPS[k].name}</li>)}</ul></section>
-              <section className="border-t border-line pt-4"><p className="flex items-center gap-2 text-ink2"><Person name={s.by} size={20} />{s.by}, {s.v}</p><p className="mt-3 flex items-start gap-2 text-sm text-ink3"><Lock size={14} className="mt-0.5 shrink-0" />A skill never adds to what an agent’s mandate allows.</p></section>
+              <section className="border-t border-line pt-4"><h3 className="mb-3 text-sm text-ink3">Needs</h3><ul className="space-y-3">{s.apps.map((k) => <li key={k} className="flex items-center gap-3"><AppTile of={APPS[k]} size={24} />{APPS[k].name}</li>)}</ul></section>
+              <section className="border-t border-line pt-4"><p className="flex items-center gap-2 text-ink2"><Person name={s.by} size={20} />{s.by}, {s.v}</p><p className="mt-3 flex items-start gap-2 text-sm text-ink3"><Lock size={14} className="mt-0.5 shrink-0" />A skill never widens a mandate.</p></section>
             </aside>
           </div>
         </div>}
@@ -93,17 +93,17 @@ export function KnowledgeScreen() {
   const { state } = useScreenState();
   if (state === 'empty') return <KnowledgeEmpty />;
   if (state === 'error') return (
-    <Page title="Knowledge" sub="What agents read before they answer. Each agent sees only what the person it works for may see.">
+    <Page title="Knowledge" sub="What agents read before they answer.">
       <div className="py-6">
-        <Problem icon={Lock} calm title="Your role cannot open knowledge sources" still={['Agents you work with still quote these sources in their answers', 'You can open any page they quote to you']}
-          actions={asked ? <p className="flex items-center gap-2 font-medium"><Check size={16} className="text-allow" />Asked Nils Aker just now. You will hear in your inbox.</p> : <><Button variant="primary" onClick={() => setAsked(true)}>Ask for access</Button><Button>See what your role may do</Button></>}>
-          <p>You are signed in as a credit officer. Nils Aker decides who may see and change sources.</p>
+        <Problem icon={Lock} calm title="Your role cannot open knowledge sources" still={['Agents still quote these sources', 'You can open any page they quote']}
+          actions={asked ? <p className="flex items-center gap-2 font-medium"><Check size={16} className="text-allow" />Asked Nils Aker just now.</p> : <><Button variant="primary" onClick={() => setAsked(true)}>Ask for access</Button><Button>See what your role may do</Button></>}>
+          <p>Nils Aker decides who may see and change sources.</p>
         </Problem>
       </div>
     </Page>
   );
   return (
-    <Page title="Knowledge" sub="What agents read before they answer. Each agent sees only what the person it works for may see."
+    <Page title="Knowledge" sub="What agents read before they answer."
       actions={<><Segmented label="View" value={view} onChange={setView} options={[{ value: 'sources', label: 'Sources' }, { value: 'map', label: 'Map' }]} /><LinkButton to="/knowledge/new" variant="primary" icon={Plus}>Add source</LinkButton></>}>
       {state === 'loading' ? <Loading what="the last question" className="mb-8 rounded-xl bg-canvas p-5"><div className="flex h-11 items-center rounded-lg border border-line2 bg-surface px-4"><Bone w="38%" /></div><div className="mt-4 h-[86px] space-y-3 px-1 pt-1.5"><Bone w="56%" /><Bone w="24%" /><div className="flex gap-2 pt-2"><Bone w={210} h={24} /><Bone w={150} h={24} className="@max-[720px]/app:hidden" /></div></div></Loading> : <div className="mb-8 rounded-xl bg-canvas p-5">
         <div className="flex min-h-11 items-center gap-3 rounded-lg border border-line2 bg-surface px-4 py-2"><Search size={16} className="shrink-0 text-ink3" /><span className="text-lg">When does a single customer count as a concentration risk?</span></div>

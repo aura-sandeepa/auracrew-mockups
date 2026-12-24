@@ -27,10 +27,10 @@ export function SmartFlowsScreen() {
   const rows = FLOWS.filter((f) => (tab === 'all' || f.state === want[tab]) && f.name.toLowerCase().includes(q.toLowerCase()));
   if (state === 'empty') return <SmartFlowsEmpty />;
   return (
-    <Page title="SmartFlows" sub="Fixed routes for work that has to happen the same way every time. Agents do the thinking, rules and people make the decisions."
+    <Page title="SmartFlows" sub="Fixed routes: the same steps, every time."
       actions={<><Link to="/new" className="mr-2 font-medium text-brandink hover:underline">Agent or SmartFlow?</Link><SearchField placeholder="Search SmartFlows" value={q} onChange={setQ} className="w-60" />{state === 'error' ? <Button variant="primary" icon={Plus} disabled>New SmartFlow</Button> : <LinkButton to="/smartflows/new/describe" variant="primary" icon={Plus}>New SmartFlow</LinkButton>}</>}
       tabs={<Tabs value={tab} onChange={setTab} items={withoutCounts([{ id: 'all', label: 'All', count: 6 }, { id: 'live', label: 'Live', count: 4 }, { id: 'review', label: 'In review', count: 1 }, { id: 'paused', label: 'Paused', count: 1 }], state === 'loading')} />}>
-      {state === 'error' && <Notice tone="offline" title="You are offline.">This list was saved at 09:38. You can read it, and make changes when you are back. SmartFlows keep running without you.</Notice>}
+      {state === 'error' && <Notice tone="offline" title="You are offline.">Saved at 09:38. SmartFlows keep running.</Notice>}
       {state === 'loading' ? <BoneTable what="SmartFlows" head={HEAD} cols={COLS} rows={6} lead="two" right={RIGHT} wide={WIDE} /> : <Table head={HEAD} cols={COLS} right={RIGHT} wide={WIDE}>
         {rows.map((f) => (
           <tr key={f.id} className="hover:bg-sunken">
@@ -211,7 +211,7 @@ function DesignSide({ node }: { node: Node }) {
           <>
             <Field label="Question"><div className={box}>Is the amount more than the mandate allows?</div></Field>
             <Field label="Compares"><div className="num flex items-center gap-2"><span className={box}>Amount</span><span className="text-ink3">is over</span><span className={box}>€250,000</span></div></Field>
-            <p className="text-sm text-ink3">The limit comes from Credit Memo’s mandate. Change it there and every SmartFlow follows.</p>
+            <p className="text-sm text-ink3">The limit comes from Credit Memo’s mandate.</p>
             <Field label="Last 30 days"><div className="num space-y-1.5"><Split label="Yes, a person signs" n={76} of={398} /><Split label="No, goes straight on" n={322} of={398} /></div></Field>
           </>
         ) : node.kind === 'person' ? (

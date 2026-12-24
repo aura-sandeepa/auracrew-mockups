@@ -14,7 +14,7 @@ export function Governance() {
   const stopping = useSearchParams()[0].has('stop');
   const [stop, setStop] = useState(stopping);
   return (
-    <Page title="Governance" sub="What your agents may do, who agreed to it, and the proof."
+    <Page title="Governance" sub="Rules, sign-offs and proof."
       actions={<>{tab === 'guardrails' && <LinkButton to="/governance/guardrails/new" variant="primary" icon={Plus}>New guardrail</LinkButton>}<Button variant="danger" icon={OctagonPause} aria-expanded={stop} onClick={() => setStop(!stop)}>Stop agents</Button></>}
       tabs={<Tabs value={tab} onChange={(t) => navigate(`/governance/${t}`)} items={[{ id: 'overview', label: 'Overview' }, { id: 'guardrails', label: 'Guardrails' }, { id: 'risk', label: 'Risk levels' }, { id: 'evidence', label: 'Evidence' }, { id: 'map', label: 'Map' }]} />}>
       {stop && <Stop onClose={() => setStop(false)} />}
@@ -35,7 +35,7 @@ function Stop({ onClose }: { onClose: () => void }) {
   return (
     <div role="region" aria-label="Stop agents" className="mb-8 rounded-xl bg-neverwash px-5 py-4">
       {sent ? (
-        <div role="status" className="flex flex-wrap items-center gap-3"><span className="min-w-0 flex-1 basis-72"><b className="font-medium">{scope === 'all' ? 'Waiting for Jonas Feld or Anders Rehn to confirm, within 5 minutes.' : `Both gateways now refuse ${target}.`}</b> <span className="text-ink2">{scope === 'all' ? 'Then both gateways refuse every call.' : 'Tasks wait where they are, and nothing is lost.'}</span></span><Button onClick={onClose}>{scope === 'all' ? 'Take it back' : 'Close'}</Button></div>
+        <div role="status" className="flex flex-wrap items-center gap-3"><span className="min-w-0 flex-1 basis-72"><b className="font-medium">{scope === 'all' ? 'Waiting for Jonas Feld or Anders Rehn to confirm, within 5 minutes.' : `The gateways now refuse ${target}.`}</b> <span className="text-ink2">{scope === 'all' ? 'Then the gateways refuse every call.' : 'Tasks wait where they are.'}</span></span><Button onClick={onClose}>{scope === 'all' ? 'Take it back' : 'Close'}</Button></div>
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-3">
@@ -45,7 +45,7 @@ function Stop({ onClose }: { onClose: () => void }) {
             {scope === 'team' && <select aria-label="Team" value={team} onChange={(e) => setTeam(e.target.value)} className={select}>{[...new Set(AGENTS.map((a) => a.team))].map((t) => <option key={t}>{t}</option>)}</select>}
             <span className="ml-auto flex gap-2"><Button variant="danger" onClick={() => setSent(true)}>{scope === 'all' ? 'Ask a second person' : 'Stop now'}</Button><Button variant="ghost" onClick={onClose}>Cancel</Button></span>
           </div>
-          <p className="mt-2 text-sm text-ink2">It works at the gateways, so it holds even if the agent does not listen.</p>
+          <p className="mt-2 text-sm text-ink2">Enforced at the gateways.</p>
         </>
       )}
     </div>
@@ -58,7 +58,7 @@ type Cell = 'ok' | 'gap' | 'none';
 const GAPS: { id: string; col: number; what: string; why: string; fix: string; to: string }[] = [
   { id: 'collections', col: 1, what: 'Scored 71% on fair treatment, and needs 80%', why: 'Paused since 08:15. Six customers are being phoned.', fix: 'Open incident', to: '/monitoring/incidents' },
   { id: 'payment-repair', col: 2, what: 'Attack test is 3 days late', why: 'High risk agents repeat it every 90 days.', fix: 'Run it now', to: '' },
-  { id: 'complaints', col: 3, what: 'Waiting for Anders Rehn to sign', why: 'Sent on Tuesday. It cannot go live before that.', fix: 'Remind', to: '' },
+  { id: 'complaints', col: 3, what: 'Waiting for Anders Rehn to sign', why: 'Sent on Tuesday. Not live until signed.', fix: 'Remind', to: '' },
 ];
 const COLS = ['Guardrails', 'Tests', 'Attack test', 'Signed'];
 
@@ -66,10 +66,10 @@ function Overview() {
   const [done, setDone] = useState<string[]>([]);
   const cell = (a: Agent, c: number): Cell => (GAPS.some((g) => g.id === a.id && g.col === c) ? 'gap' : c === 2 && a.risk !== 'High' ? 'none' : 'ok');
   const chain: [LucideIcon, string, string, string][] = [
-    [TriangleAlert, 'Risk level', 'Four questions decide how much control an agent needs', '/governance/risk'],
-    [ShieldCheck, 'Guardrails', 'The bank’s rules, in plain sentences', '/governance/guardrails'],
-    [Waypoints, 'Gateways', 'Check every call against them, outside the agent', '/tool-gateway/calls'],
-    [FileCheck2, 'Evidence', 'Every check is kept and matched to the law', '/governance/evidence'],
+    [TriangleAlert, 'Risk level', 'How much control it needs', '/governance/risk'],
+    [ShieldCheck, 'Guardrails', 'The bank’s rules', '/governance/guardrails'],
+    [Waypoints, 'Gateways', 'Check every call', '/tool-gateway/calls'],
+    [FileCheck2, 'Evidence', 'Proof, matched to the law', '/governance/evidence'],
   ];
   return (
     <>
@@ -140,7 +140,7 @@ function Guardrails() {
             </button></li>
           ))}
         </ul>
-        <p className="mt-3 flex gap-2 text-sm text-ink3"><ShieldCheck size={16} className="mt-px shrink-0 text-allow" />Always on, for everyone: known callers only, no hidden orders in documents, passwords never shown to agents.</p>
+        <p className="mt-3 flex gap-2 text-sm text-ink3"><ShieldCheck size={16} className="mt-px shrink-0 text-allow" />Always on: known callers only, no hidden orders, no passwords shown.</p>
       </div>
       <section key={sel} aria-label="Selected guardrail">
 
@@ -189,11 +189,11 @@ function RiskLevels() {
         <h2 className="text-xl font-semibold">What decides the level</h2>
         <p className="mt-1 text-ink3">The highest one that fits wins.</p>
         <ul className="mt-4 border-t border-line">{SIGNALS.map(([t, l]) => <li key={t} className="flex items-center justify-between gap-3 border-b border-line py-3"><span>{t}</span><Risk level={l} /></li>)}</ul>
-        <p className="mt-3 text-sm text-ink3">Aura answers these from an agent’s tools and job. A change to either asks them again.</p>
+        <p className="mt-3 text-sm text-ink3">Answered from the agent’s job and tools.</p>
       </section>
       <section>
         <h2 className="text-xl font-semibold">What each level asks for</h2>
-        <p className="mt-1 text-ink3">Change a value to see what it would do before anyone signs it.</p>
+        <p className="mt-1 text-ink3">Change a value to see its effect.</p>
         <div className="scroll mt-4"><table className="w-full min-w-[640px] text-left [&_td]:border-t [&_td]:border-line [&_td]:py-3 [&_td]:pr-3 [&_th]:pb-2 [&_th]:font-medium">
           <thead><tr><th />{LEVELS.map((l) => <th key={l} className="w-[158px]"><Risk level={l} /> <span className="num ml-1 text-sm text-ink3">{AGENTS.filter((a) => a.risk === l).length} agents</span></th>)}</tr></thead>
           <tbody>{CONTROLS.map((k) => <tr key={k.id}><td><span className="block font-medium">{k.name}</span><span className="block text-sm text-ink3">{k.why}</span></td>{LEVELS.map((l) => <td key={l}><select aria-label={`${k.name}, ${l} risk`} value={c[l][k.id]} onChange={(e) => { setC({ ...c, [l]: { ...c[l], [k.id]: Number(e.target.value) } }); setSent(false); }} className={cx('num h-9 w-full rounded-lg border bg-surface px-2 outline-none focus:border-brand', c[l][k.id] !== START[l][k.id] ? 'border-brand font-semibold' : 'border-line2')}>{k.options.map((o) => <option key={o} value={o}>{k.show(o)}</option>)}</select></td>)}</tr>)}</tbody>
@@ -242,7 +242,7 @@ function Evidence() {
         <ul className="mt-5 border-t border-line">
           {law.items.map(([art, t, proof, p]): ReactNode => <li key={art} className="grid grid-cols-[84px_minmax(0,1fr)_auto_16px] items-center gap-4 border-b border-line py-3 @max-[720px]/app:grid-cols-[minmax(0,1fr)_auto]"><span className="text-sm text-ink3 @max-[720px]/app:col-span-2">{art}</span><span className="min-w-0"><span className="block font-medium">{t}</span><span className="block text-sm text-ink3">{proof}</span></span><Badge tone={PROOF[p].tone}>{PROOF[p].label}</Badge><ChevronRight size={16} className="text-ink3 @max-[720px]/app:hidden" /></li>)}
         </ul>
-        <p className="mt-4 text-sm text-ink3">A mockup, not legal advice. A selection of requirements is shown.</p>
+        <p className="mt-4 text-sm text-ink3">Mockup. Not legal advice.</p>
       </section>
     </div>
   );

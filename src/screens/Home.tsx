@@ -61,7 +61,7 @@ export function Home() {
                   </li>
                 );
               })}
-              {!rest.length && <li className="py-6 text-ink3">The crew has what it needs. New requests appear here.</li>}
+              {!rest.length && <li className="py-6 text-ink3">Nothing needs you right now.</li>}
             </ul>
           </Section>
         </div>
@@ -76,7 +76,7 @@ export function Home() {
         </form>
         {plan ? (
           <div className="mt-3 rounded-xl bg-brandwash p-4">
-            <p className="font-medium">{PLANS[plan] ? 'Here is how the crew would do it' : 'Mockup: only the three suggestions have a plan. This is an example.'}</p>
+            <p className="font-medium">{PLANS[plan] ? 'Here is how the crew would do it' : 'Mockup: an example plan.'}</p>
             <ol className="mt-2 space-y-2">
               {(PLANS[plan] ?? PLANS[IDEAS[0]]).map(([id, what]) => (
                 <li key={id} className="flex items-center gap-3"><Seal name={agentById(id).name} hue={agentById(id).hue} size={20} /><span><b className="font-medium">{agentById(id).name}</b> {what}</span></li>
@@ -92,7 +92,7 @@ export function Home() {
 
         <section className="mt-10 rounded-2xl border border-line bg-card" aria-label="What the crew may do today">
           {state === 'loading' ? <CrewLoading /> : state === 'error' ? (
-            <div className="px-6 py-6"><Problem title="We cannot show what the crew is doing" still={['Agents keep working, and still stop at their limits', 'Your inbox above is up to date']} actions={<><Retry onClick={retry} /><LinkButton to="/tasks">Open tasks instead</LinkButton></>}><p>The page asked for their status at 09:40 and got no answer. That is a problem with this page, not with the agents.</p></Problem></div>
+            <div className="px-6 py-6"><Problem title="We cannot show what the crew is doing" still={['Agents keep working, and still stop at their limits', 'Your inbox above is up to date']} actions={<><Retry onClick={retry} /><LinkButton to="/tasks">Open tasks instead</LinkButton></>}><p>Status did not load at 09:40. The agents are not affected.</p></Problem></div>
           ) : <>
           <div className="px-5 pt-4 pb-5">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -144,7 +144,7 @@ function Decision({ decision }: { decision?: 'approved' | 'declined' }) {
       <div className="flex flex-col items-start justify-center rounded-2xl border border-line bg-card p-6">
         <CircleCheck size={26} className={decision === 'approved' ? 'text-allow' : 'text-ink3'} />
         <p className="mt-3 text-2xl leading-7 font-medium">You {decision} €480,000 for Fjordline Seafood</p>
-        <p className="mt-1 text-ink2">{decision === 'approved' ? 'Credit Memo is sending the offer.' : 'Credit Memo has stopped and noted why.'}</p>
+        <p className="mt-1 text-ink2">{decision === 'approved' ? 'Credit Memo is sending the offer.' : 'Credit Memo has stopped.'}</p>
         <div className="mt-4 flex gap-2"><LinkButton to="/tasks/fjordline">Open the task</LinkButton><Button variant="ghost" onClick={() => decide('offer')}>Undo</Button></div>
       </div>
     );
@@ -158,7 +158,7 @@ function Decision({ decision }: { decision?: 'approved' | 'declined' }) {
         <span className="auth-alone h-[18px] w-[52.1%] rounded-[2px]" /><span className="auth-ask h-[18px] flex-1 rounded-[2px]" />
       </div>
       <div className="num mt-1.5 flex text-sm text-ink2"><span className="w-[52.1%]">€250,000 it may offer alone</span><span className="font-medium text-ask">€230,000 needs you</span></div>
-      <p className="mt-4 max-w-[58ch] text-ink2">Cash flow covers the debt 1.62 times; policy asks for 1.25. One customer buys 38% of its volume, so the memo adds a yearly review.</p>
+      <p className="mt-4 max-w-[58ch] text-ink2">Cash flow covers the debt 1.62 times. Policy asks for 1.25. One customer buys 38% of its volume.</p>
       <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-3"><LinkButton to="/inbox?item=offer" variant="primary">Review and sign</LinkButton><span className="flex items-center gap-2 text-sm text-ink3"><Person name="Jonas Feld" size={22} />Jonas Feld signed at 09:34</span></div>
     </article>
   );

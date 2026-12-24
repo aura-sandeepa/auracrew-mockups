@@ -40,12 +40,12 @@ export function TasksScreen() {
   const rows = TASKS.filter((t) => (!states[tab] || t.state === states[tab]) && t.title.toLowerCase().includes(q.toLowerCase()));
   if (state === 'empty') return <TasksEmpty />;
   return (
-    <Page title="Tasks" sub="Every piece of work the crew has taken on, whoever or whatever started it."
+    <Page title="Tasks" sub="Everything the crew is working on."
       actions={<><SearchField placeholder="Search tasks" value={q} onChange={setQ} className="w-60" /><LinkButton to="/home" variant="primary">New task</LinkButton></>}
       tabs={<Tabs value={tab} onChange={setTab} items={withoutCounts([{ id: 'all', label: 'All', count: 8 }, { id: 'waiting', label: 'Waiting on you', count: 2 }, { id: 'working', label: 'Working', count: 2 }, { id: 'done', label: 'Done', count: 3 }, { id: 'stopped', label: 'Stopped', count: 1 }], !!state)} />}>
       {state === 'loading' ? <BoneTable what="tasks" head={HEAD} cols={COLS} rows={8} wide={WIDE} /> : state === 'error' ? (
-        <div className="py-6"><Problem title="The task list did not load" still={['Agents are still working on their tasks', 'Anything waiting on you is also in your inbox']} actions={<><Retry onClick={retry} /><LinkButton to="/inbox">Open inbox</LinkButton></>} code="TL-4471, 17 Dec 09:40"><p>The server took too long to answer. This usually passes within a minute.</p></Problem></div>
-      ) : rows.length ? <TasksTable rows={rows} /> : <p className="py-16 text-center text-ink3">No task matches that. Clear the search to see all of them.</p>}
+        <div className="py-6"><Problem title="The task list did not load" still={['Agents are still working on their tasks', 'Anything waiting on you is also in your inbox']} actions={<><Retry onClick={retry} /><LinkButton to="/inbox">Open inbox</LinkButton></>} code="TL-4471, 17 Dec 09:40"><p>The server took too long to answer.</p></Problem></div>
+      ) : rows.length ? <TasksTable rows={rows} /> : <p className="py-16 text-center text-ink3">No task matches that.</p>}
     </Page>
   );
 }
@@ -85,7 +85,7 @@ export function TaskScreen() {
             <div className="flex items-center gap-2 text-sm text-ink3"><Workflow size={14} />Started by <Link to="/smartflows/sme-credit" className="font-medium text-brandink hover:underline">SME credit decision</Link> at 09:12 when the application arrived</div>
 
             <Message agent="credit-memo" at="09:15">
-              <p>Fjordline wants a revolving facility to buy stock before the spring season. I have split the work so the checks run side by side.</p>
+              <p>Fjordline wants a revolving facility to buy stock before spring. Three checks run side by side.</p>
               <Steps label="3 agents, 14 tool calls, 9 minutes" />
             </Message>
 
@@ -99,7 +99,7 @@ export function TaskScreen() {
                   ))}
                 </tbody>
               </table>
-              <p className="mt-3">Its largest customer is above our guideline, so I added a yearly review and explained why in the memo.</p>
+              <p className="mt-3">Its largest customer is above our guideline. The memo adds a yearly review.</p>
               <Link to="/artifacts/sme-pipeline" className="mt-3 flex w-fit items-center gap-3 rounded-xl border border-line bg-card px-3 py-3 hover:border-line2">
                 <span className="grid size-9 place-items-center rounded-lg bg-brandwash text-brandink"><FileText size={20} /></span>
                 <span><span className="block font-medium">Credit memo, Fjordline Seafood</span><span className="block text-sm text-ink3">6 pages, 31 sources linked</span></span>
@@ -188,7 +188,7 @@ function CrewSide() {
       <ul className="mt-2">
         {CALLS.map((c) => (
           <li key={c.what} className="flex items-center gap-3 border-b border-line py-3 last:border-0">
-            <AppTile code={APPS[c.app].code} hue={APPS[c.app].hue} size={28} />
+            <AppTile of={APPS[c.app]} size={28} />
             <span className="min-w-0 flex-1"><span className="block truncate font-medium">{c.what}</span><span className="block text-sm text-ink3">{APPS[c.app].name}, {c.at}</span></span>
             {c.state === 'held' ? <Badge tone="ask" icon={Hand}>Held</Badge> : <Check size={16} className="text-allow" aria-label="Done" />}
           </li>

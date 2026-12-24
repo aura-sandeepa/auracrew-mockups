@@ -29,7 +29,7 @@ export function Dialog({ label, onClose, children, wide }: { label: string; onCl
 const Close = ({ onClose }: { onClose: () => void }) => <button type="button" aria-label="Close" onClick={onClose} className="grid size-8 shrink-0 place-items-center rounded-lg text-ink3 hover:bg-select hover:text-ink"><X size={16} /></button>;
 
 export function ToolMark({ tool, size = 32 }: { tool: CatalogTool; size?: number }) {
-  if (tool.app) return <AppTile code={APPS[tool.app].code} hue={APPS[tool.app].hue} size={size} />;
+  if (tool.app) return <AppTile of={APPS[tool.app]} size={size} />;
   const Icon = tool.icon!;
   return <span aria-hidden="true" className="grid shrink-0 place-items-center rounded-lg bg-ink/7 text-ink2" style={{ width: size, height: size }}><Icon size={size > 28 ? 16 : 14} /></span>;
 }
@@ -44,12 +44,12 @@ export function ConnectDialog({ app, onClose, onDone }: { app: string; onClose: 
   return (
     <Dialog label={`Connect ${a.name}`} onClose={onClose}>
       <div className="scroll px-6 pt-5 pb-6">
-        <div className="flex items-start gap-3"><AppTile code={a.code} hue={a.hue} size={40} /><div className="min-w-0 flex-1"><h2 className="text-xl leading-6 font-semibold">Connect {a.name}</h2><p className="text-ink3">{a.kind}</p></div><Close onClose={onClose} /></div>
+        <div className="flex items-start gap-3"><AppTile of={a} size={40} /><div className="min-w-0 flex-1"><h2 className="text-xl leading-6 font-semibold">Connect {a.name}</h2><p className="text-ink3">{a.kind}</p></div><Close onClose={onClose} /></div>
         <h3 className="mt-5 mb-1 font-semibold">{tools.length === 1 ? 'The tool you get' : 'The tools you get'}</h3>
         <ul className="border-t border-line">{tools.map((x) => <li key={x.id} className="flex items-center gap-3 border-b border-line py-2"><span className="min-w-0 flex-1"><span className="block font-medium">{x.name}</span><span className="block text-sm text-ink3">{x.does}</span></span>{x.effect !== 'Reads' && <Badge>{x.effect}</Badge>}</li>)}</ul>
-        {state === 'sent' ? <p role="status" className="mt-5 flex items-center gap-2 font-medium"><CircleCheck size={20} className="text-allow" />Sent to IT. You will hear in your inbox.</p> : <>
+        {state === 'sent' ? <p role="status" className="mt-5 flex items-center gap-2 font-medium"><CircleCheck size={20} className="text-allow" />Sent to IT.</p> : <>
           <label className="mt-5 block text-sm text-ink3">{NEEDS[app] ?? 'Key'}<input defaultValue="example-for-the-mockup" className="mt-1 block h-9 w-full rounded-lg border border-line2 bg-surface px-3 font-mono text-sm text-ink outline-none focus:border-brand" /></label>
-          <p className="mt-2 text-sm text-ink3">Kept by the Tool gateway. Agents and models never see it.</p>
+          <p className="mt-2 text-sm text-ink3">Kept by the Tool gateway. Agents never see it.</p>
           <div className="mt-5 flex gap-2"><Button variant="primary" className="flex-1" disabled={state === 'trying'} onClick={go}>{state === 'trying' ? <><RefreshCw size={16} className="animate-spin motion-reduce:animate-none" />Signing in</> : 'Connect'}</Button><Button disabled={state === 'trying'} onClick={() => setState('sent')}>Ask IT to do it</Button></div>
         </>}
       </div>
@@ -74,9 +74,9 @@ function AddOwn({ start, onClose }: { start: OwnKind; onClose: () => void }) {
       <div className="scroll px-6 pt-5 pb-6">
         <div className="flex items-center gap-3"><h2 className="flex-1 text-xl font-semibold">{state === 'found' ? `${f.tools.length} tools found` : 'Add your own tools'}</h2><Close onClose={onClose} /></div>
         {state === 'found' ? <>
-          <p className="mt-1 text-ink3">Take only what you need. Reading is ticked, the rest is up to you.</p>
+          <p className="mt-1 text-ink3">Take only what you need.</p>
           <ul className="mt-4 border-t border-line">{f.tools.map(([n, does, effect]) => { const on = picked.includes(n); return <li key={n} className="border-b border-line"><button type="button" role="checkbox" aria-checked={on} onClick={() => setPicked(on ? picked.filter((x) => x !== n) : [...picked, n])} className="flex w-full items-center gap-3 py-2.5 text-left"><Checkbox on={on} label={on ? 'On' : 'Off'} /><span className="min-w-0 flex-1"><span className="block font-medium">{n}</span><span className="block text-sm text-ink3">{does}</span></span>{effect !== 'Reads' && <Badge tone={effect === 'Moves money' ? 'never' : 'neutral'}>{effect}</Badge>}</button></li>; })}</ul>
-          <p className="mt-3 text-sm text-ink3">Every call takes the same checks as any other tool.</p>
+          <p className="mt-3 text-sm text-ink3">Same checks as any other tool.</p>
           <div className="mt-5 flex gap-2"><Button variant="primary" className="flex-1" disabled={!picked.length} onClick={() => { addOwn(kind, name, picked); onClose(); }}>{picked.length === 1 ? 'Add 1 tool' : `Add ${picked.length} tools`}</Button><Button onClick={() => setState('ask')}>Back</Button></div>
         </> : <>
           <div className="mt-4"><Segmented size="sm" label="What is it?" value={kind} onChange={swap} options={[{ value: 'mcp', label: 'MCP server' }, { value: 'api', label: 'API' }]} /></div>
@@ -137,10 +137,10 @@ export function ToolCatalog({ connect, add }: { connect?: string; add?: OwnKind 
         {!rows.length && <p className="py-12 text-center text-ink3">{q ? `No tool matches “${q}”. You can add your own.` : 'Nothing left here.'}</p>}
       </div>
       <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl bg-canvas px-5 py-4">
-        <p className="min-w-0 flex-1 basis-72"><b className="font-medium">Something else?</b> <span className="text-ink2">Any MCP server or any system with an API can join this list.</span></p>
+        <p className="min-w-0 flex-1 basis-72"><b className="font-medium">Something else?</b> <span className="text-ink2">Add any MCP server or API.</span></p>
         <div className="flex flex-wrap gap-2"><Button size="sm" icon={Plus} onClick={() => setOwn('mcp')}>MCP server</Button><Button size="sm" icon={Plus} onClick={() => setOwn('api')}>API</Button></div>
       </div>
-      <p className="mt-4 text-sm text-ink3">Switching a tool on gives it to nobody. You give it to an agent, or to one step of a SmartFlow.</p>
+      <p className="mt-4 text-sm text-ink3">Switching a tool on gives it to nobody yet.</p>
       {app && <ConnectDialog app={app} onClose={() => setApp(undefined)} />}
       {own && <AddOwn start={own} onClose={() => setOwn(undefined)} />}
     </>

@@ -1,3 +1,4 @@
+import { LOGOS } from './logos';
 /** Mock data only. The bank, people, companies and figures are invented. */
 
 export interface Agent {
@@ -23,13 +24,13 @@ export const BANK = 'Nordhaven Bank';
 export const ME = 'Elin Strand';
 
 export const AGENTS: Agent[] = [
-  { id: 'credit-memo', name: 'Credit Memo', hue: 292, does: 'Prepares SME credit files and drafts the memo for a credit officer', team: 'SME Lending', owner: 'Jonas Feld', status: 'waiting', risk: 'High', model: 'Claude Opus 5.6', version: 'v14', mandate: { alone: 4, ask: 3, never: 2 }, tasks: 412, tokens: 96, pass: 97, updated: '16 Dec 2026, 14:20', pinned: true },
-  { id: 'aml-triage', name: 'AML Triage', hue: 255, does: 'Works transaction monitoring alerts and writes up the ones that matter', team: 'Financial Crime', owner: 'Elin Strand', status: 'working', risk: 'High', model: 'Claude Opus 5.6', version: 'v31', mandate: { alone: 9, ask: 3, never: 4 }, tasks: 3284, tokens: 148, pass: 94, updated: '17 Dec 2026, 07:02', pinned: true },
+  { id: 'credit-memo', name: 'Credit Memo', hue: 292, does: 'Prepares SME credit files and drafts the memo', team: 'SME Lending', owner: 'Jonas Feld', status: 'waiting', risk: 'High', model: 'Claude Opus 5.6', version: 'v14', mandate: { alone: 4, ask: 3, never: 2 }, tasks: 412, tokens: 96, pass: 97, updated: '16 Dec 2026, 14:20', pinned: true },
+  { id: 'aml-triage', name: 'AML Triage', hue: 255, does: 'Works transaction monitoring alerts', team: 'Financial Crime', owner: 'Elin Strand', status: 'working', risk: 'High', model: 'Claude Opus 5.6', version: 'v31', mandate: { alone: 9, ask: 3, never: 4 }, tasks: 3284, tokens: 148, pass: 94, updated: '17 Dec 2026, 07:02', pinned: true },
   { id: 'kyc-refresh', name: 'KYC Refresh', hue: 160, does: 'Keeps business customer files current and chases missing documents', team: 'Financial Crime', owner: 'Elin Strand', status: 'working', risk: 'High', model: 'Claude Sonnet 5.6', version: 'v22', mandate: { alone: 13, ask: 5, never: 2 }, tasks: 1906, tokens: 81, pass: 96, updated: '15 Dec 2026, 16:45', pinned: true },
   { id: 'payment-repair', name: 'Payment Repair', hue: 230, does: 'Fixes rejected SEPA and SWIFT payments and resubmits them', team: 'Payments', owner: 'Tove Lindahl', status: 'working', risk: 'High', model: 'Claude Sonnet 5.6', version: 'v9', mandate: { alone: 6, ask: 6, never: 2 }, tasks: 2741, tokens: 52, pass: 98, updated: '12 Dec 2026, 10:11' },
   { id: 'disputes', name: 'Card Disputes', hue: 25, does: 'Builds chargeback cases and answers scheme deadlines', team: 'Cards', owner: 'Marek Olin', status: 'idle', risk: 'Medium', model: 'Claude Sonnet 5.6', version: 'v17', mandate: { alone: 10, ask: 3, never: 1 }, tasks: 1188, tokens: 44, pass: 93, updated: '14 Dec 2026, 09:30' },
   { id: 'covenant-watch', name: 'Covenant Watch', hue: 75, does: 'Reads quarterly accounts and flags covenant breaches early', team: 'SME Lending', owner: 'Jonas Feld', status: 'idle', risk: 'Medium', model: 'Claude Sonnet 5.6', version: 'v6', mandate: { alone: 8, ask: 1, never: 1 }, tasks: 264, tokens: 19, pass: 95, updated: '9 Dec 2026, 13:05' },
-  { id: 'collections', name: 'Early Collections', hue: 340, does: 'Contacts customers 5 to 30 days late and agrees payment plans', team: 'Retail', owner: 'Sofia Brandt', status: 'paused', risk: 'High', model: 'Claude Sonnet 5.6', version: 'v11', mandate: { alone: 5, ask: 5, never: 4 }, tasks: 640, tokens: 27, pass: 88, updated: '17 Dec 2026, 08:15' },
+  { id: 'collections', name: 'Early Collections', hue: 340, does: 'Agrees payment plans with late customers', team: 'Retail', owner: 'Sofia Brandt', status: 'paused', risk: 'High', model: 'Claude Sonnet 5.6', version: 'v11', mandate: { alone: 5, ask: 5, never: 4 }, tasks: 640, tokens: 27, pass: 88, updated: '17 Dec 2026, 08:15' },
   { id: 'reg-reporting', name: 'Regulatory Reporting', hue: 200, does: 'Assembles monthly returns and explains every variance', team: 'Finance', owner: 'Anders Rehn', status: 'idle', risk: 'Medium', model: 'Claude Opus 5.6', version: 'v8', mandate: { alone: 12, ask: 2, never: 2 }, tasks: 58, tokens: 31, pass: 99, updated: '3 Dec 2026, 11:48' },
   { id: 'registry-lookup', name: 'Registry Lookup', hue: 130, does: 'Finds owners, directors and filings in public registers', team: 'Shared', owner: 'Jonas Feld', status: 'working', risk: 'Low', model: 'Claude Haiku 5.5', version: 'v12', mandate: { alone: 7, ask: 0, never: 0 }, tasks: 5120, tokens: 22, pass: 99, updated: '28 Nov 2026, 15:22' },
   { id: 'document-reader', name: 'Document Reader', hue: 50, does: 'Turns accounts, contracts and IDs into checked fields', team: 'Shared', owner: 'Tove Lindahl', status: 'working', risk: 'Low', model: 'Claude Sonnet 5.6', version: 'v19', mandate: { alone: 5, ask: 0, never: 1 }, tasks: 7431, tokens: 63, pass: 97, updated: '10 Dec 2026, 08:54' },
@@ -37,6 +38,15 @@ export const AGENTS: Agent[] = [
   { id: 'complaints', name: 'Complaints', hue: 310, does: 'Classifies complaints, drafts replies and tracks the 15-day deadline', team: 'Retail', owner: 'Sofia Brandt', status: 'draft', risk: 'Medium', model: 'Claude Sonnet 5.6', version: 'v1', mandate: { alone: 6, ask: 4, never: 1 }, tasks: 0, tokens: 0, pass: 0, updated: '17 Dec 2026, 09:04' },
 ];
 export const agentById = (id: string) => AGENTS.find((a) => a.id === id) ?? AGENTS[0];
+
+/** Who may hand work to whom. An agent that is not listed calls nobody. */
+export const TEAMS: Record<string, string[]> = {
+  'credit-memo': ['document-reader', 'registry-lookup', 'screening'],
+  'kyc-refresh': ['registry-lookup', 'document-reader', 'screening'],
+  'aml-triage': ['registry-lookup', 'screening'],
+  'payment-repair': ['screening'],
+  disputes: ['document-reader'],
+};
 
 export type Mode = 'alone' | 'limit' | 'ask' | 'never';
 export interface Tool {
@@ -52,7 +62,7 @@ export interface Tool {
   cat?: string;
 }
 
-export const APPS: Record<string, { name: string; code: string; hue: number; kind: string }> = {
+export const APPS: Record<string, { name: string; code: string; hue: number; kind: string; logo?: string }> = {
   core: { name: 'Core Banking', code: 'CB', hue: 285, kind: 'Internal system' },
   salesforce: { name: 'Salesforce', code: 'Sf', hue: 235, kind: 'CRM' },
   companies: { name: 'Companies House', code: 'CH', hue: 160, kind: 'Public register' },
@@ -81,7 +91,34 @@ export const APPS: Record<string, { name: string; code: string; hue: number; kin
   sap: { name: 'SAP', code: 'SA', hue: 240, kind: 'Finance system' },
   mail: { name: 'Outlook', code: 'Ou', hue: 245, kind: 'Email' },
   docs: { name: 'Case Archive', code: 'Ar', hue: 310, kind: 'Documents' },
+  slack: { name: 'Slack', code: 'Sl', hue: 300, kind: 'Messages' },
+  whatsapp: { name: 'WhatsApp Business', code: 'Wa', hue: 150, kind: 'Messages' },
+  twilio: { name: 'Twilio', code: 'Tw', hue: 20, kind: 'Text messages' },
+  gcal: { name: 'Google Calendar', code: 'GC', hue: 250, kind: 'Calendar' },
+  zoom: { name: 'Zoom', code: 'Zo', hue: 245, kind: 'Meetings' },
+  docusign: { name: 'Docusign', code: 'Ds', hue: 280, kind: 'Signing' },
+  okta: { name: 'Okta', code: 'Ok', hue: 250, kind: 'Sign-in and access' },
+  hubspot: { name: 'HubSpot', code: 'Hs', hue: 40, kind: 'CRM' },
+  confluence: { name: 'Confluence', code: 'Co', hue: 250, kind: 'Wiki' },
+  box: { name: 'Box', code: 'Bx', hue: 240, kind: 'Documents' },
+  onedrive: { name: 'OneDrive', code: 'OD', hue: 240, kind: 'Documents' },
+  s3: { name: 'Amazon S3', code: 'S3', hue: 140, kind: 'File storage' },
+  asana: { name: 'Asana', code: 'An', hue: 15, kind: 'Work tracking' },
+  linear: { name: 'Linear', code: 'Li', hue: 270, kind: 'Work tracking' },
+  intercom: { name: 'Intercom', code: 'Ic', hue: 250, kind: 'Customer service' },
+  pagerduty: { name: 'PagerDuty', code: 'PD', hue: 145, kind: 'On call' },
+  datadog: { name: 'Datadog', code: 'Dd', hue: 295, kind: 'Monitoring' },
+  bigquery: { name: 'BigQuery', code: 'BQ', hue: 245, kind: 'Data warehouse' },
+  mongodb: { name: 'MongoDB', code: 'Mg', hue: 145, kind: 'Database' },
+  elastic: { name: 'Elasticsearch', code: 'Es', hue: 80, kind: 'Search' },
+  kafka: { name: 'Apache Kafka', code: 'Kf', hue: 0, kind: 'Event stream' },
+  tableau: { name: 'Tableau', code: 'Tb', hue: 235, kind: 'Dashboards' },
+  powerbi: { name: 'Power BI', code: 'PB', hue: 85, kind: 'Dashboards' },
+  stripe: { name: 'Stripe', code: 'St', hue: 270, kind: 'Payments' },
+  visa: { name: 'Visa', code: 'Vi', hue: 255, kind: 'Card scheme' },
+  mastercard: { name: 'Mastercard', code: 'Mc', hue: 40, kind: 'Card scheme' },
 };
+for (const id in APPS) if (id in LOGOS) APPS[id].logo = id;
 
 export const MANDATE_TOOLS: Tool[] = [
   { id: 't1', name: 'Read company accounts', plain: 'Filed and management accounts', effect: 'Reads', app: 'docs', mode: 'alone' },
@@ -137,7 +174,7 @@ export const TASK_TONE: Record<string, 'ask' | 'allow' | 'neutral' | 'never' | '
 
 /** Jobs an agent can start from. */
 export const TEMPLATES = [
-  { name: 'Covenant Watch', hue: 75, goal: 'Read each borrower’s quarterly accounts, test the covenants and warn the relationship manager before a breach.' },
-  { name: 'Claims Triage', hue: 95, goal: 'Check each home claim against the customer’s policy, say what is covered and what to pay, and name the clause.' },
-  { name: 'Mortgage Valuation', hue: 130, goal: 'Order a valuation, compare it with recent sales nearby and flag anything more than 10% apart.' },
+  { name: 'Covenant Watch', hue: 75, goal: 'Test each borrower’s covenants every quarter and warn before a breach.' },
+  { name: 'Claims Triage', hue: 95, goal: 'Check each home claim against the policy and say what to pay.' },
+  { name: 'Mortgage Valuation', hue: 130, goal: 'Order a valuation and flag anything 10% off recent sales.' },
 ];

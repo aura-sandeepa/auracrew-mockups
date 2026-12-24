@@ -45,7 +45,7 @@ export function AgentMap({ setup, tools, part, onPart }: { setup: Setup; tools: 
     ['model', Cpu, 'Model', setup.model.main, 'LLM gateway'],
     ['knowledge', BookOpen, 'Knowledge', count(setup.sources.filter((s) => s.on).length, 'source'), 'Follows access rights'],
     ['tools', Wrench, 'Tools', `${m.alone} alone, ${m.ask} ask, ${m.never} never`, 'Tool gateway'],
-    ['agents', Bot, 'Other agents', count(setup.agents.length, 'agent'), 'Same guardrails apply'],
+    ['agents', Bot, 'Other agents', count(setup.agents.length, 'agent'), 'Agent gateway'],
     ['people', Hand, 'People', setup.people.map((p) => p.name).slice(0, 2).join(', '), 'When it must ask'],
   ];
   return (
@@ -83,14 +83,14 @@ export function AgentMap({ setup, tools, part, onPart }: { setup: Setup; tools: 
 }
 
 const HEAD: Record<Part, [string, string]> = {
-  starts: ['Starts when', 'Anything switched on here gives the agent a task by itself.'],
-  job: ['Its job', 'Written the way you would brief a new colleague.'],
-  memory: ['Memory', 'What it still knows after the task is done.'],
-  model: ['Model', 'What it thinks with. The LLM gateway offers the models your bank approved.'],
-  knowledge: ['Knowledge', 'What it reads before it answers. Every answer names its source.'],
-  tools: ['Tools', 'What it may do, and how far it goes before it asks a person.'],
-  agents: ['Other agents', 'Colleagues it can hand part of the work to.'],
-  people: ['People', 'Who it asks. If nobody answers in time, the answer is no.'],
+  starts: ['Starts when', 'What gives it a task.'],
+  job: ['Its job', 'Its brief, in plain words.'],
+  memory: ['Memory', 'What it keeps after a task.'],
+  model: ['Model', 'What it thinks with.'],
+  knowledge: ['Knowledge', 'What it reads before it answers.'],
+  tools: ['Tools', 'What it may do, and when it asks.'],
+  agents: ['Other agents', 'Agents it may hand work to.'],
+  people: ['People', 'Who it asks. No answer means no.'],
 };
 
 export function PartPanel({ setup, part, tools, setTools, setModel }: { setup: Setup; part: Part; tools: Tool[]; setTools: (t: Tool[]) => void; setModel: (m: Models) => void }) {
@@ -135,9 +135,9 @@ function Memory({ setup }: { setup: Setup }) {
   return (
     <>
       <ul className="border-t border-line">
-        <SwitchRow icon={<FileText size={16} />} title="This task" sub="Everything it reads and does. Cleared when the task is closed." on locked />
-        <li className="flex items-center gap-3 border-b border-line py-3"><History size={16} className="shrink-0 text-ink3" /><span className="min-w-0 flex-1"><span className="block font-medium">This customer</span><span className="block text-sm text-ink3">Useful facts, for the next task. Kept 12 months.</span></span><Toggle {...customer} label="Remember this customer" /></li>
-        <li className="flex items-center gap-3 border-b border-line py-3"><Brain size={16} className="shrink-0 text-ink3" /><span className="min-w-0 flex-1"><span className="block font-medium">What it learns</span><span className="block text-sm text-ink3">Better ways to do the job. A person accepts each one.</span></span>{setup.live && <MoreLink to="/agents/credit-memo/improve">3 waiting</MoreLink>}</li>
+        <SwitchRow icon={<FileText size={16} />} title="This task" sub="Cleared when the task closes" on locked />
+        <li className="flex items-center gap-3 border-b border-line py-3"><History size={16} className="shrink-0 text-ink3" /><span className="min-w-0 flex-1"><span className="block font-medium">This customer</span><span className="block text-sm text-ink3">Kept 12 months</span></span><Toggle {...customer} label="Remember this customer" /></li>
+        <li className="flex items-center gap-3 border-b border-line py-3"><Brain size={16} className="shrink-0 text-ink3" /><span className="min-w-0 flex-1"><span className="block font-medium">What it learns</span><span className="block text-sm text-ink3">A person accepts each one</span></span>{setup.live && <MoreLink to="/agents/credit-memo/improve">3 waiting</MoreLink>}</li>
       </ul>
       {customer.on ? (
         <>
@@ -147,8 +147,8 @@ function Memory({ setup }: { setup: Setup }) {
             {!facts.length && <li className="border-b border-line py-4 text-ink3">Nothing. It starts fresh with this customer.</li>}
           </ul>
         </>
-      ) : <p className="mt-5 text-ink2">It starts fresh with every customer. People have to tell it things again.</p>}
-      <p className="mt-4 flex gap-2 text-sm text-ink3"><EyeOff size={16} className="mt-px shrink-0" />Never remembered: personal numbers, card numbers, health, or anything about another customer.</p>
+      ) : <p className="mt-5 text-ink2">It starts fresh with every customer.</p>}
+      <p className="mt-4 flex gap-2 text-sm text-ink3"><EyeOff size={16} className="mt-px shrink-0" />Never kept: personal, card or health data.</p>
     </>
   );
 }
@@ -160,9 +160,9 @@ function Model({ model, set }: { model: Models; set: (m: Models) => void }) {
   return (
     <>
       <ul className="border-t border-line">{rows.map(([t, s, k]) => <li key={t} className="border-b border-line py-3"><label className="flex flex-wrap items-center gap-x-3 gap-y-2"><span className="min-w-0 flex-1 basis-40"><span className="block font-medium">{t}</span><span className="block text-sm text-ink3">{s}</span></span><select value={model[k]} onChange={(e) => set({ ...model, [k]: e.target.value })} className="h-9 w-[252px] rounded-lg border border-line2 bg-surface px-3 outline-none focus:border-brand">{APPROVED.map((x) => <option key={x} value={x}>{x}{x === BANKS[k] ? ', bank’s choice' : ''}</option>)}</select></label></li>)}</ul>
-      {model.main === model.backup && <p role="status" className="mt-3 text-sm font-medium text-ask">The backup is the same model, so nothing takes over when it is down.</p>}
-      <ul className="mt-5 space-y-2 text-ink2">{['Runs in the EU', 'Personal numbers are hidden before the model sees them', 'Up to 150M tokens a month, then it finishes the task and waits'].map((x) => <li key={x} className="flex gap-2"><Check size={16} className="mt-0.5 shrink-0 text-allow" />{x}</li>)}</ul>
-      <div className="mt-5"><MoreLink to="/llm-gateway/models">See every model, or ask for another</MoreLink></div>
+      {model.main === model.backup && <p role="status" className="mt-3 text-sm font-medium text-ask">The backup is the same model.</p>}
+      <ul className="mt-5 space-y-2 text-ink2">{['Runs in the EU', 'Personal numbers hidden', '150M tokens a month'].map((x) => <li key={x} className="flex gap-2"><Check size={16} className="mt-0.5 shrink-0 text-allow" />{x}</li>)}</ul>
+      <div className="mt-5"><MoreLink to="/llm-gateway/models">See every model</MoreLink></div>
     </>
   );
 }
@@ -176,7 +176,6 @@ function Knowledge({ setup }: { setup: Setup }) {
       <h3 className="mt-8 mb-2 font-semibold">Try a question</h3>
       <label className="flex h-10 items-center gap-3 rounded-lg border border-line2 bg-surface px-3 focus-within:border-brand"><Search size={16} className="shrink-0 text-ink3" /><input defaultValue={setup.question.ask} onChange={() => setAsked(false)} onKeyDown={(e) => e.key === 'Enter' && setAsked(true)} aria-label="Question" className="w-full min-w-0 bg-transparent outline-none" /></label>
       {asked ? <div className="mt-3 rounded-xl bg-canvas px-4 py-3"><p>{setup.question.answer}</p><p className="mt-1.5 flex items-center gap-1.5 text-sm text-brandink"><FileText size={14} />{setup.question.from}</p></div> : <p className="mt-3 text-sm text-ink3">Press Enter to ask.</p>}
-      <p className="mt-4 text-sm text-ink3">If no source has the answer, it says so and asks a person.</p>
     </>
   );
 }
@@ -201,7 +200,7 @@ function Tools({ tools, setTools }: { tools: Tool[]; setTools: (t: Tool[]) => vo
           return (
             <li key={t.id} className="border-b border-line py-3">
               <div className="flex items-center gap-3">
-                {t.app ? <AppTile code={APPS[t.app].code} hue={APPS[t.app].hue} size={28} /> : <ToolMark tool={toolById(t.cat)!} size={28} />}
+                {t.app ? <AppTile of={APPS[t.app]} size={28} /> : <ToolMark tool={toolById(t.cat)!} size={28} />}
                 <span className="min-w-0 flex-1"><span className="block truncate font-medium">{t.name}</span><span className="block truncate text-sm text-ink3">{t.app ? (t.effect === 'Reads' ? `Reads from ${from(t)}` : `${t.effect} in ${from(t)}`) : `${from(t)}. ${t.plain}`}</span></span>
                 <IconButton icon={Trash2} label={`Remove: ${t.name}`} onClick={() => setTools(tools.filter((x) => x !== t))} />
               </div>
@@ -209,12 +208,12 @@ function Tools({ tools, setTools }: { tools: Tool[]; setTools: (t: Tool[]) => vo
                 <Segmented size="sm" label={`${t.name}: how far it may go`} value={t.mode} onChange={(mode) => set(t.id, { mode, limit: mode === 'limit' ? t.limit ?? '10,000' : t.limit })} options={t.effect === 'Reads' ? MODES.filter((x) => x.value !== 'limit') : MODES} />
                 {t.mode === 'limit' && <label className="num flex h-8 w-[112px] items-center gap-1 rounded-lg border border-line2 bg-surface px-3 focus-within:border-brand"><span className="text-ink3">€</span><input value={t.limit ?? ''} onChange={(e) => set(t.id, { limit: e.target.value })} aria-label={`Limit for ${t.name}`} className="w-full min-w-0 bg-transparent font-medium outline-none" /></label>}
               </div>
-              {over && <p role="alert" className="mt-2 pl-10 text-sm text-never">The tool gateway stops every agent at €250,000. Above that it will ask, whatever you set here.</p>}
+              {over && <p role="alert" className="mt-2 pl-10 text-sm text-never">The Tool gateway stops every agent at €250,000.</p>}
             </li>
           );
         })}
       </ul>
-      <div className="mt-4 flex flex-wrap items-center gap-3"><Button size="sm" icon={Plus} onClick={() => setPicking(true)}>Add a tool</Button><span className="text-sm text-ink3">Web, KYC, credit, messages and more. Tools that move money start at Never.</span></div>
+      <div className="mt-4 flex flex-wrap items-center gap-3"><Button size="sm" icon={Plus} onClick={() => setPicking(true)}>Add a tool</Button><MoreLink to="/tool-gateway/tools">Bank-wide limits</MoreLink></div>
       {picking && <ToolPicker title="Add a tool" has={tools.flatMap((t) => t.cat ?? [])} onPick={add} onClose={() => setPicking(false)} />}
     </>
   );
@@ -224,8 +223,8 @@ function Agents({ setup }: { setup: Setup }) {
   return (
     <>
       <ul className="border-t border-line">{setup.agents.map(([id, w]) => <li key={id} className="flex items-center justify-between gap-4 border-b border-line py-3"><AgentName id={id} size={32} sub={w} /><span className="w-24 shrink-0"><MandateStrip mandate={agentById(id).mandate} /></span></li>)}</ul>
-      <p className="mt-4 text-ink2">Handing work over never gives more power. The called agent keeps its own mandate, and the stricter of the two applies.</p>
-      <Button size="sm" icon={Plus} className="mt-4">Add an agent</Button>
+      <p className="mt-4 text-ink2">Each keeps its own mandate.</p>
+      <div className="mt-4 flex flex-wrap items-center gap-4"><Button size="sm" icon={Plus}>Add an agent</Button><MoreLink to="/agent-gateway/teams">Who may call whom</MoreLink></div>
     </>
   );
 }
@@ -234,7 +233,7 @@ function People({ setup }: { setup: Setup }) {
   return (
     <>
       <ul className="border-t border-line">{setup.people.map((p) => <li key={p.name} className="flex items-center gap-3 border-b border-line py-3"><Person name={p.name} size={32} /><span className="min-w-0 flex-1"><span className="block font-medium">{p.name}</span><span className="block text-sm text-ink3">{p.role}</span></span><span className="max-w-[46%] text-right text-sm text-ink2">{p.when}</span></li>)}</ul>
-      <dl className="mt-5 space-y-2">{[['They see', 'The exact values, and may change them first'], ['They have', '15 minutes for a payment, until the due time for the rest'], ['No answer', 'Refused, and the owner is told']].map(([k, v]) => <div key={k} className="grid grid-cols-[84px_1fr]"><dt className="text-ink3">{k}</dt><dd>{v}</dd></div>)}</dl>
+      <dl className="mt-5 space-y-2">{[['They see', 'The exact values'], ['They have', '15 minutes for a payment'], ['No answer', 'Refused']].map(([k, v]) => <div key={k} className="grid grid-cols-[84px_1fr]"><dt className="text-ink3">{k}</dt><dd>{v}</dd></div>)}</dl>
     </>
   );
 }

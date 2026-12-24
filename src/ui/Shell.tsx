@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   CircleQuestionMark, Activity, BookOpen, Bot, Cpu, FileChartColumn, FileClock, Frame, GraduationCap, House, Inbox, ListChecks,
-  Moon, OctagonPause, Plug, Scale, Search, Settings, ShieldCheck, Sparkles, Sun, Workflow, Wrench, type LucideIcon,
+  Moon, OctagonPause, Plug, Scale, Search, Settings, ShieldCheck, MessageSquare, Sun, Waypoints, Workflow, Wrench, type LucideIcon,
 } from 'lucide-react';
 import { AGENTS, BANK, ME } from '../data';
 import { useDecisions } from '../decisions';
@@ -14,7 +14,7 @@ import { useScreenState } from './states';
 /** True when a screen is drawn inside a board frame rather than as the prototype. */
 export const BoardContext = createContext(false);
 
-interface Item { name: string; to: string; icon: LucideIcon; count?: boolean }
+interface Item { name: string; to: string; icon: LucideIcon; count?: boolean; /** Other addresses that belong to this item. */ also?: string[] }
 const WORK: Item[] = [
   { name: 'Home', to: '/home', icon: House },
   { name: 'Inbox', to: '/inbox', icon: Inbox, count: true },
@@ -31,8 +31,8 @@ const CREW: Item[] = [
 const CONTROL: Item[] = [
   { name: 'Governance', to: '/governance', icon: Scale },
   { name: 'Monitoring', to: '/monitoring', icon: Activity },
-  { name: 'Tool gateway', to: '/tool-gateway', icon: Wrench },
-  { name: 'LLM gateway', to: '/llm-gateway', icon: Cpu },
+  // One item for all three: models, tools and agents. Each page has the switch between them.
+  { name: 'Gateways', to: '/llm-gateway', icon: Waypoints, also: ['/tool-gateway', '/agent-gateway'] },
   { name: 'Audit trail', to: '/audit', icon: FileClock },
 ];
 
@@ -60,11 +60,12 @@ function useWaiting() {
 
 function Group({ name, items }: { name?: string; items: Item[] }) {
   const waiting = useWaiting();
+  const { pathname } = useLocation();
   return (
     <div className="mt-4 first:mt-0">
       {name && <div className={groupName}>{name}</div>}
-      {items.map(({ name: n, to, icon: Icon, count }) => (
-        <NavLink key={to} to={to} title={n} className={({ isActive }) => cx(row, isActive ? 'bg-brandwash font-semibold text-brandink' : quiet)}>
+      {items.map(({ name: n, to, icon: Icon, count, also }) => (
+        <NavLink key={to} to={to} title={n} className={({ isActive }) => cx(row, isActive || also?.some((p) => pathname.startsWith(p)) ? 'bg-brandwash font-semibold text-brandink' : quiet)}>
           <Icon size={16} className="shrink-0" />
           <span className={HIDE}>{n}</span>
           {count && waiting > 0 && <span className={cx('num ml-auto rounded-md bg-brand px-1.5 text-xs leading-[18px] font-semibold text-white', HIDE)}>{waiting}</span>}
@@ -138,13 +139,14 @@ function PhoneNav() {
 
 const COMMANDS = [
   { group: 'Do', items: [
-    { label: 'Ask Aura to…', hint: 'Routes the work to the right agent', to: '/home', icon: Sparkles },
+    { label: 'Ask Aura to…', hint: 'Give the crew a task', to: '/home', icon: MessageSquare },
     { label: 'Create an agent', hint: 'Start from a goal', to: '/agents/new/describe', icon: Bot },
     { label: 'Create a SmartFlow', hint: 'The same steps every time', to: '/smartflows/new/describe', icon: Workflow },
     { label: 'Agent or SmartFlow?', hint: 'What each one is for', to: '/new', icon: CircleQuestionMark },
     { label: 'Make a guardrail', hint: 'Answer three questions', to: '/governance/guardrails/new', icon: ShieldCheck },
     { label: 'All tools', hint: 'Web search, KYC, credit, messages and more', to: '/tool-gateway/catalog', icon: Wrench },
     { label: 'All models', hint: 'What is approved, and what you can add', to: '/llm-gateway/models', icon: Cpu },
+    { label: 'Agent teams', hint: 'Who may call whom', to: '/agent-gateway/teams', icon: Bot },
     { label: 'Connect knowledge', hint: 'SharePoint, files, databases', to: '/knowledge/new', icon: BookOpen },
     { label: 'Stop agents', hint: 'One, a team or all of them', to: '/governance/overview?stop', icon: OctagonPause },
   ] },

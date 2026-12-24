@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
-  type LucideIcon, ArrowLeft, Bell, Bot, Check, Cpu, FlaskConical, Hand, MessageSquareText, Plus, ShieldCheck, Sparkles, TriangleAlert, User, Wrench, X,
+  type LucideIcon, ArrowLeft, Bell, Bot, Check, Cpu, FlaskConical, Hand, MessageSquareText, Plus, ShieldCheck, Lightbulb, TriangleAlert, User, Wrench, X,
 } from 'lucide-react';
 import { AGENTS, agentById } from '../data';
 import { AgentName, Badge, Button, cx, LinkButton, MoreLink, Page, Panel, Person, Section, Stat, Status, Tabs, Toggle, type Tone } from '../ui/kit';
@@ -13,7 +13,7 @@ export function Monitoring() {
   const { tab = 'now' } = useParams();
   const navigate = useNavigate();
   return (
-    <Page title="Monitoring" sub="What your agents are doing, what needs you, and why."
+    <Page title="Monitoring" sub="What agents are doing, and what needs you."
       tabs={<Tabs value={tab} onChange={(t) => navigate(`/monitoring/${t}`)} items={[{ id: 'now', label: 'Now' }, { id: 'quality', label: 'Quality' }, { id: 'alerts', label: 'Alerts' }, { id: 'incidents', label: 'Incidents', count: 1 }]} />}>
       {tab === 'quality' ? <QualityBody /> : tab === 'alerts' ? <Alerts /> : tab === 'incidents' ? <Incidents /> : <Now />}
     </Page>
@@ -56,7 +56,7 @@ function Now() {
   const point = hour === null ? null : lane.hours[hour];
   return (
     <>
-      <h2 className="text-2xl leading-6 font-semibold">Three things need a look. The other nine agents are fine.</h2>
+      <h2 className="text-2xl leading-6 font-semibold">Three things need a look.</h2>
       <ul className="mt-4 border-t border-line">
         {NEEDS.map((n) => (
           <li key={n.agent} className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-line py-3">
@@ -109,7 +109,7 @@ interface Step { name: string; kind: Kind; at: number; len: number; time: string
 interface Run { id: string; agent: string; title: string; when: string; total: number; verdict: string; why: string; start: number; stats: [string, string][]; steps: Step[]; fix?: { text: string; add: string } }
 const RUNS: Run[] = [
   { id: 'call', agent: 'collections', title: 'Call 212-07, customer 6120-554', when: '17 Dec 2026, 08:11 to 08:14', total: 190, start: 2, verdict: 'It missed the first sign that the customer was ill',
-    why: 'The customer said “I’ve not been well, but I’ll manage”. The agent heard a yes and went on about money. The gateway stopped its next try.',
+    why: 'The customer said “I’ve not been well, but I’ll manage”. The agent read that as a yes.',
     stats: [['Took', '3 min 10 s'], ['Tokens', '6,400'], ['Tools', '3'], ['Handed to', 'Care team']],
     fix: { text: 'Stop when a customer describes illness.', add: 'Stop when a customer hints at illness, loss or hardship, even if they say they will manage.' },
     steps: [
@@ -124,7 +124,7 @@ const RUNS: Run[] = [
       { name: 'Block an account', kind: 'tool', at: 179, len: 4, time: '08:14:03', took: '0.1 s', got: 'Customer 6120-554', gave: 'Nothing changed. Blocking is “never” in its mandate.', bad: 'Refused' },
     ] },
   { id: 'fjordline', agent: 'credit-memo', title: 'Fjordline Seafood AS, €480,000', when: '17 Dec 2026, 09:12 until now', total: 1680, start: 6, verdict: 'It did its job, and is now waiting for you',
-    why: 'Three agents worked side by side, the memo has a source for every figure, and the offer is above what it may do alone.',
+    why: 'Three agents worked side by side. The offer is above its mandate.',
     stats: [['Took', '24 min 12 s'], ['Tokens', '214K'], ['Agents', '4'], ['Waiting for', 'Elin Strand']],
     steps: [
       { name: 'Read the application', kind: 'model', at: 0, len: 40, time: '09:12:00', took: '9 s', got: 'Application from the business portal', gave: 'A plan with 12 steps' },
@@ -184,9 +184,9 @@ function RunView({ run }: { run: Run }) {
             </Panel>
             {run.fix && (
               <div className="mt-5 rounded-2xl bg-brandwash px-5 py-4">
-                <h2 className="flex items-center gap-2 font-semibold"><Sparkles size={16} className="text-brandink" />Aura suggests one change</h2>
+                <h2 className="flex items-center gap-2 font-semibold"><Lightbulb size={16} className="text-brandink" />One suggested change</h2>
                 <p className="mt-2 text-ink3 line-through">{run.fix.text}</p><p className="mt-1">{run.fix.add}</p>
-                {done ? <p role="status" className="mt-3 flex items-start gap-2 font-medium"><Check size={16} className="mt-0.5 shrink-0 text-allow" />Tested on all 31 calls: 30 right, 97%. Sofia Brandt has to sign before it starts again.</p> : <Button variant="primary" size="sm" className="mt-4" onClick={() => setDone(true)}>Try it on all 31 calls</Button>}
+                {done ? <p role="status" className="mt-3 flex items-start gap-2 font-medium"><Check size={16} className="mt-0.5 shrink-0 text-allow" />Tested on all 31 calls: 30 right. Sofia Brandt signs before it restarts.</p> : <Button variant="primary" size="sm" className="mt-4" onClick={() => setDone(true)}>Try it on all 31 calls</Button>}
               </div>
             )}
           </aside>
@@ -242,7 +242,7 @@ function Alerts() {
           {added.map((t) => <li key={t} className="flex items-start gap-3 border-b border-line py-3"><Bell size={16} className="mt-0.5 shrink-0 text-brandink" /><span className="min-w-0 flex-1"><span className="block font-medium">{t}</span><span className="block text-sm text-ink3">Added just now</span></span><Button size="sm" variant="ghost" onClick={() => setAdded(added.filter((x) => x !== t))}>Remove</Button></li>)}
           {LIST.map(([t, d, last], i) => <li key={t} className="flex items-start gap-3 border-b border-line py-3"><Bell size={16} className="mt-0.5 shrink-0 text-ink3" /><span className="min-w-0 flex-1"><span className={cx('block font-medium', !on[i] && 'text-ink3')}>{t}</span><span className="num block text-sm text-ink3">{d}. Last time: {last}</span></span><Toggle on={on[i]} onChange={(v) => setOn(on.map((o, j) => (j === i ? v : o)))} label={t} /></li>)}
         </ul>
-        <p className="mt-3 text-sm text-ink3">Alerts go to the inbox and to Teams. The same alert is not repeated within an hour.</p>
+        <p className="mt-3 text-sm text-ink3">Alerts go to the inbox and to Teams.</p>
       </Section>
     </div>
   );
@@ -260,7 +260,7 @@ const STORY: [string, string, string, LucideIcon][] = [
   ['08:15', 'AuraCrew', 'Paused Early Collections: 71% on fair treatment, needs 80%', ShieldCheck],
   ['08:16', 'AuraCrew', 'Opened this incident and told Sofia Brandt', Bell],
   ['08:31', 'Sofia Brandt', 'Stopped payment reminders to the six customers', User],
-  ['09:05', 'Aura', 'Found the cause: “I’ll manage” was heard as a yes', Sparkles],
+  ['09:05', 'Aura', 'Cause: “I’ll manage” was read as a yes', Lightbulb],
   ['09:20', 'Sofia Brandt', '4 of 6 customers phoned', MessageSquareText],
 ];
 
@@ -276,12 +276,12 @@ function Incidents() {
       <section>
         <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><h2 className="text-2xl leading-6 font-semibold">{x.title}</h2><p className="num mt-0.5 text-ink3">{x.id}, {agentById(x.agent).name}, {x.when}</p></div><Badge tone={x.tone}>{x.sev}</Badge></div>
         <ol className="mt-5 flex gap-1.5">{STAGES.map((s, i) => { const past = i < x.stage || x.stage === 4, here = i === x.stage && !past; return <li key={s} aria-current={here ? 'step' : undefined} className="min-w-0 flex-1"><span className={cx('block h-1.5 rounded-full', past ? 'bg-allow' : here ? 'auth-ask' : 'bg-line2')} /><span className={cx('mt-1.5 block text-sm', here ? 'font-semibold' : past ? 'text-ink2' : 'text-ink3')}>{s}</span></li>; })}</ol>
-        {x.stage === 4 ? <p className="mt-8 text-ink2">Closed. {sel === 1 ? 'A guardrail for bulk reads is drafted, and waits for Compliance.' : 'The agent now checks the account with the customer first. This case is part of its tests.'}</p> : (
+        {x.stage === 4 ? <p className="mt-8 text-ink2">Closed. {sel === 1 ? 'A bulk-read guardrail waits for Compliance.' : 'The agent now checks the account with the customer first.'}</p> : (
           <>
             <div className="mt-8 rounded-xl bg-askwash px-5 py-4">
-              {major === 'open' ? <div className="flex flex-wrap items-center gap-x-6 gap-y-3"><span className="min-w-0 flex-1 basis-72"><b className="font-medium">Is this a major incident for the supervisor?</b> <span className="block text-ink2">6 customers, no money lost, service down for 1 h 25 min. By your own limits it looks like a no.</span></span><span className="flex gap-2"><Button onClick={() => setMajor('no')}>No</Button><Button onClick={() => setMajor('yes')}>Yes, it is major</Button></span></div>
+              {major === 'open' ? <div className="flex flex-wrap items-center gap-x-6 gap-y-3"><span className="min-w-0 flex-1 basis-72"><b className="font-medium">Is this a major incident for the supervisor?</b> <span className="block text-ink2">6 customers, no money lost, down 1 h 25 min. Below your limits.</span></span><span className="flex gap-2"><Button onClick={() => setMajor('no')}>No</Button><Button onClick={() => setMajor('yes')}>Yes, it is major</Button></span></div>
                 : major === 'no' ? <p role="status"><b className="font-medium">Not major, decided by Elin Strand at 09:40.</b> <span className="text-ink2">The reason is kept with the incident.</span> <button type="button" onClick={() => setMajor('open')} className="font-medium text-brandink hover:underline">Change</button></p>
-                  : <div role="status"><p className="font-medium">Major since 09:40. Aura drafts each report, and you send it.</p><ol className="mt-3 grid grid-cols-3 gap-4 @max-[720px]/app:grid-cols-1">{[['First notice', '4 hours', 'Today, 13:40'], ['Update', '72 hours after the first notice', 'Sunday 20 December'], ['Final report', '1 month after the update', 'January 2027']].map(([t, d, w]) => <li key={t}><span className="block font-medium">{t}</span><span className="num block">{w}</span><span className="block text-sm text-ink3">{d}</span></li>)}</ol><button type="button" onClick={() => setMajor('open')} className="mt-3 font-medium text-brandink hover:underline">Change</button></div>}
+                  : <div role="status"><p className="font-medium">Major since 09:40. You send each report.</p><ol className="mt-3 grid grid-cols-3 gap-4 @max-[720px]/app:grid-cols-1">{[['First notice', '4 hours', 'Today, 13:40'], ['Update', '72 hours after the first notice', 'Sunday 20 December'], ['Final report', '1 month after the update', 'January 2027']].map(([t, d, w]) => <li key={t}><span className="block font-medium">{t}</span><span className="num block">{w}</span><span className="block text-sm text-ink3">{d}</span></li>)}</ol><button type="button" onClick={() => setMajor('open')} className="mt-3 font-medium text-brandink hover:underline">Change</button></div>}
             </div>
             <div className="mt-8 grid grid-cols-[minmax(0,1fr)_260px] gap-10 @max-[900px]/app:grid-cols-1">
               <Section title="What happened"><ol className="border-t border-line">{STORY.map(([t, w, s, I]) => <li key={t} className="flex gap-3 border-b border-line py-3"><span className="num w-11 shrink-0 text-sm leading-5 text-ink3">{t}</span><I size={16} className="mt-0.5 shrink-0 text-ink3" /><span className="min-w-0"><span className="block">{s}</span><span className="block text-sm text-ink3">{w}</span></span></li>)}</ol></Section>

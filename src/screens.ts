@@ -20,7 +20,7 @@ const inState = (state: string, label: (m: (typeof MAIN)[number]) => string): Fr
   MAIN.map((m) => ({ name: `${m[0]}: ${label(m)}`, path: `${m[1]}${m[1].includes('?') ? '&' : '?'}state=${state}` }));
 
 export const FLOWS: Flow[] = [
-  { name: 'Work', note: 'Start the day, ask Aura, decide what only a person can', frames: [
+  { name: 'Work', note: 'Home, inbox and tasks', frames: [
     { name: 'Home', path: '/home' },
     { name: 'Command menu', path: '/home?menu=1' },
     { name: 'Inbox: approval', path: '/inbox' },
@@ -30,7 +30,7 @@ export const FLOWS: Flow[] = [
     { name: 'Phone: home', path: '/home', ...phone },
     { name: 'Phone: approval', path: '/inbox?item=offer', ...phone },
   ] },
-  { name: 'Build an agent', note: 'From a goal in plain words to a mandate the bank can sign', frames: [
+  { name: 'Build an agent', note: 'Describe, set up, test, go live', frames: [
     { name: 'Agent or SmartFlow?', path: '/new' },
     { name: 'Agents', path: '/agents' },
     { name: 'New agent 1: describe', path: '/agents/new/describe' },
@@ -47,7 +47,7 @@ export const FLOWS: Flow[] = [
     { name: 'Agent: performance', path: '/agents/credit-memo/performance' },
     { name: 'Agent: improve', path: '/agents/credit-memo/improve' },
   ] },
-  { name: 'Build a SmartFlow', note: 'From a sentence to a route that can split, wait, go back and stop', frames: [
+  { name: 'Build a SmartFlow', note: 'Describe, draw the route, test, go live', frames: [
     { name: 'SmartFlows', path: '/smartflows' },
     { name: 'New SmartFlow 1: describe', path: '/smartflows/new/describe' },
     { name: 'New SmartFlow 2: the route', path: '/smartflows/new/route' },
@@ -58,7 +58,7 @@ export const FLOWS: Flow[] = [
     { name: 'Studio: design', path: '/smartflows/sme-credit' },
     { name: 'Studio: live run', path: '/smartflows/sme-credit?run=1' },
   ] },
-  { name: 'Tools and context', note: 'What agents can reach, know and produce', frames: [
+  { name: 'Tools and context', note: 'Systems, skills, knowledge and outputs', frames: [
     { name: 'Connections', path: '/connections' },
     { name: 'Connection: Core Banking', path: '/connections/core' },
     { name: 'Skills', path: '/skills' },
@@ -68,7 +68,7 @@ export const FLOWS: Flow[] = [
     { name: 'Artifact: live page', path: '/artifacts/sme-pipeline' },
     { name: 'Browser session', path: '/browser' },
   ] },
-  { name: 'Governance', note: 'Who agreed to what, the rules, and the proof', frames: [
+  { name: 'Governance', note: 'Rules, sign-offs and proof', frames: [
     { name: 'Governance: overview', path: '/governance/overview' },
     { name: 'Guardrails', path: '/governance/guardrails' },
     { name: 'New guardrail', path: '/governance/guardrails/new' },
@@ -77,8 +77,9 @@ export const FLOWS: Flow[] = [
     { name: 'Map of all agents', path: '/governance/map' },
     { name: 'Audit trail', path: '/audit' },
     { name: 'Settings: access', path: '/settings/access' },
+    { name: 'Settings: where it runs', path: '/settings/providers' },
   ] },
-  { name: 'Gateways', note: 'One place for every tool, one for every AI model, and the same checks on every call', frames: [
+  { name: 'Gateways', note: 'Models, tools and agents, same checks', frames: [
     { name: 'Tool gateway: all tools', path: '/tool-gateway/catalog' },
     { name: 'Tool gateway: connect Signicat', path: '/tool-gateway/catalog?connect=signicat' },
     { name: 'Tool gateway: add an MCP server', path: '/tool-gateway/catalog?add=mcp' },
@@ -88,13 +89,18 @@ export const FLOWS: Flow[] = [
     { name: 'Tool gateway: limits', path: '/tool-gateway/tools' },
     { name: 'LLM gateway: providers and models', path: '/llm-gateway/models' },
     { name: 'LLM gateway: connect Anthropic', path: '/llm-gateway/models?connect=anthropic' },
+    { name: 'LLM gateway: budgets', path: '/llm-gateway/budgets' },
     { name: 'LLM gateway: calls', path: '/llm-gateway/calls' },
     { name: 'LLM gateway: hidden order found', path: '/llm-gateway/calls?call=inject' },
-    { name: 'LLM gateway: budgets', path: '/llm-gateway/budgets' },
+    { name: 'Agent gateway: teams', path: '/agent-gateway/teams' },
+    { name: 'Agent gateway: an agent that calls nobody', path: '/agent-gateway/teams?agent=document-reader' },
+    { name: 'Agent gateway: calls', path: '/agent-gateway/calls' },
+    { name: 'Agent gateway: one call refused', path: '/agent-gateway/calls?call=refund' },
+    { name: 'Agent gateway: one call held', path: '/agent-gateway/calls?call=rounds' },
     { name: 'Apps and keys', path: '/llm-gateway/apps' },
     { name: 'Phone: one call held', path: '/tool-gateway/calls?call=offer', ...phone },
   ] },
-  { name: 'Monitoring', note: 'From an alert to the run, the cause and the fix', frames: [
+  { name: 'Monitoring', note: 'Alert, run, cause, fix', frames: [
     { name: 'Monitoring: now', path: '/monitoring/now' },
     { name: 'One run: what went wrong', path: '/monitoring/run' },
     { name: 'One run: four agents', path: '/monitoring/run?id=fjordline' },
@@ -103,7 +109,7 @@ export const FLOWS: Flow[] = [
     { name: 'Incidents', path: '/monitoring/incidents' },
     { name: 'Phone: monitoring', path: '/monitoring/now', ...phone },
   ] },
-  { name: 'Loading', note: 'The shape of the screen first, so nothing jumps', frames: inState('loading', () => 'loading') },
-  { name: 'Empty', note: 'What the screen is for, and the first thing to do', frames: inState('empty', (m) => m[2]) },
-  { name: 'Error', note: 'What failed, what is still true, what to do', frames: inState('error', (m) => m[3]) },
+  { name: 'Loading', note: 'Skeleton first', frames: inState('loading', () => 'loading') },
+  { name: 'Empty', note: 'What it is for, and the first step', frames: inState('empty', (m) => m[2]) },
+  { name: 'Error', note: 'What failed, and what to do', frames: inState('error', (m) => m[3]) },
 ];

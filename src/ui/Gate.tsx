@@ -81,7 +81,7 @@ export function Gate({ checks, from, to, sel, onSel, call }: {
   );
 }
 
-/** Picture, list and detail for one gateway. Both gateways use it, so they are learned once. The address keeps the choice, so Back and links work. */
+/** Picture, list and detail for one gateway. All three gateways use it, so they are learned once. The address keeps the choice, so Back and links work. */
 export function GateCalls({ checks, calls, from, to, renderGo }: { checks: GateCheck[]; calls: GateCall[]; from: [string, string]; to: [string, string]; renderGo: (go: NonNullable<GateCall['go']>) => ReactNode }) {
   const [params, setParams] = useSearchParams();
   const [top, reveal] = useReveal<HTMLDivElement>();
@@ -94,11 +94,11 @@ export function GateCalls({ checks, calls, from, to, renderGo }: { checks: GateC
   return (
     <>
       <div ref={top} className="mb-3 flex min-h-9 scroll-mt-4 flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl leading-6 font-semibold">{call ? <>{call.who}: {call.what.charAt(0).toLowerCase() + call.what.slice(1)}, {call.on}</> : 'Every call takes the same way through'}</h2>
-        {call ? <Button size="sm" onClick={() => setPicked(null)}>Back to all calls</Button> : <span className="text-sm text-ink3">Last 30 days. Choose a check or a call.</span>}
+        <h2 className="text-xl leading-6 font-semibold">{call ? <>{call.who}: {call.what.charAt(0).toLowerCase() + call.what.slice(1)}, {call.on}</> : 'Every call, the same checks'}</h2>
+        {call ? <Button size="sm" onClick={() => setPicked(null)}>Back to all calls</Button> : <span className="text-sm text-ink3">Last 30 days</span>}
       </div>
       <Gate checks={checks} from={call ? ['1 call', call.at] : from} to={call ? [call.result === 'Allowed' || call.result === 'Flagged' ? 'Done' : 'Not sent', call.result === 'Allowed' || call.result === 'Flagged' ? 'It went through' : 'Nothing has happened'] : to} sel={check} onSel={pickCheck} call={call} />
-      <div className="mt-8 grid grid-cols-[minmax(0,1fr)_360px] gap-10 @max-[1000px]/app:grid-cols-1">
+      <div className={cx('mt-8 grid gap-10 @max-[1000px]/app:grid-cols-1', (call || chosen) && 'grid-cols-[minmax(0,1fr)_360px]')}>
         <section>
           <h2 className="mb-2 text-lg font-semibold">{chosen ? `Stopped at “${chosen.name}”` : 'Latest calls'}</h2>
           <ul className="border-t border-line">
@@ -115,7 +115,7 @@ export function GateCalls({ checks, calls, from, to, renderGo }: { checks: GateC
             {!rows.length && <li className="border-b border-line py-8 text-center text-ink3">Nothing in the latest calls stopped here.</li>}
           </ul>
         </section>
-        <aside>
+        {(call || chosen) && <aside>
           {call ? (
             <>
               <h2 className="text-lg font-semibold">What it asked for</h2>
@@ -126,14 +126,12 @@ export function GateCalls({ checks, calls, from, to, renderGo }: { checks: GateC
             </>
           ) : (
             <>
-              <h2 className="text-lg font-semibold">{chosen ? chosen.name : 'How the checks work'}</h2>
-              {chosen ? <p className="mt-1.5 text-ink2">{chosen.how}</p> : (
-                <ul className="mt-2 space-y-3">{checks.map((c) => <li key={c.id}><button type="button" onClick={() => pickCheck(c.id)} className="group flex w-full gap-3 text-left"><c.icon size={16} className="mt-0.5 shrink-0 text-ink3" /><span><span className="font-medium group-hover:text-brandink">{c.name}</span> <span className="text-ink2">{c.how.split('. ')[0]}.</span></span></button></li>)}</ul>
-              )}
-              {chosen && <Button size="sm" className="mt-4" onClick={() => pickCheck(null)}>Show all checks<ArrowRight size={14} /></Button>}
+              <h2 className="text-lg font-semibold">{chosen?.name}</h2>
+              <p className="mt-1.5 text-ink2">{chosen?.how}</p>
+              <Button size="sm" className="mt-4" onClick={() => pickCheck(null)}>Show all calls<ArrowRight size={14} /></Button>
             </>
           )}
-        </aside>
+        </aside>}
       </div>
     </>
   );

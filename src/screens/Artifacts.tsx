@@ -66,7 +66,7 @@ export function ArtifactsScreen() {
   const lead = rows.length > 2 && rows[0].id === 'sme-pipeline';
   if (state === 'empty') return <ArtifactsEmpty />;
   return (
-    <Page title="Artifacts" sub="Pages, documents and sheets the crew has made. Live pages refresh from your systems each time someone opens them."
+    <Page title="Artifacts" sub="Pages, documents and sheets the crew has made."
       actions={<SearchField placeholder="Search artifacts" value={q} onChange={setQ} className="w-60" />}
       tabs={<Tabs value={tab} onChange={setTab} items={withoutCounts([{ id: 'all', label: 'All', count: 6 }, { id: 'live', label: 'Live pages', count: 3 }, { id: 'doc', label: 'Documents', count: 1 }, { id: 'sheet', label: 'Spreadsheets', count: 2 }], state === 'loading')} />}>
       {state === 'loading' ? <ArtifactsLoading /> : <div className="grid grid-cols-3 gap-x-6 gap-y-8 @max-[1000px]/app:grid-cols-2 @max-[720px]/app:grid-cols-1">
@@ -77,7 +77,7 @@ export function ArtifactsScreen() {
             <div key={i.id} role="alert" className="flex min-w-0 flex-col">
               <div className="flex h-[204px] flex-col items-start rounded-xl border border-line2 bg-card px-5 py-4">
                 <p className="flex items-start gap-2 text-lg leading-5 font-medium"><CircleAlert size={16} className="mt-0.5 shrink-0 text-never" />This page has nothing to show</p>
-                <p className="mt-2 text-ink2">Core Banking did not answer. We keep no older copy, because this page holds customer names.</p>
+                <p className="mt-2 text-ink2">Core Banking did not answer. No older copy is kept.</p>
                 <span className="mt-auto"><Retry size="sm" primary={false} onClick={retry} /></span>
               </div>
               <span className="mt-3 flex items-center gap-3 px-0.5"><Seal name={a.name} hue={a.hue} size={28} /><span className="min-w-0"><span className="block truncate font-medium">{i.name}</span><span className="num text-sm text-never">Refresh failed at 09:40</span></span></span>
@@ -86,7 +86,7 @@ export function ArtifactsScreen() {
           return (
             <Link key={i.id} to="/artifacts/sme-pipeline" className={cx('group flex min-w-0 flex-col', big && 'col-span-2 row-span-2 @max-[720px]/app:col-span-1')}>
               <span className={cx('relative block flex-1 overflow-hidden rounded-xl border border-line bg-card transition-colors group-hover:border-line2', big ? 'min-h-[440px] px-8 py-8 @max-[720px]/app:px-5' : 'h-[204px] flex-none px-5 py-4')}>
-                {old && <span className="-mx-8 -mt-7 mb-6 flex items-center gap-3 bg-askwash px-8 py-3 @max-[720px]/app:-mx-5 @max-[720px]/app:px-5"><History size={16} className="shrink-0 text-ask" /><span><b className="font-semibold">Figures from 08:30.</b> <span className="text-ink2">Core Banking did not answer at 09:40. We try again every 5 minutes.</span></span></span>}
+                {old && <span className="-mx-8 -mt-7 mb-6 flex items-center gap-3 bg-askwash px-8 py-3 @max-[720px]/app:-mx-5 @max-[720px]/app:px-5"><History size={16} className="shrink-0 text-ask" /><span><b className="font-semibold">Figures from 08:30.</b> <span className="text-ink2">Core Banking did not answer at 09:40. Next try in 5 minutes.</span></span></span>}
                 <Preview id={i.id} big={big} />
                 <span className="absolute inset-x-0 bottom-0 h-8 bg-linear-to-t from-card to-transparent" />
               </span>
@@ -99,7 +99,7 @@ export function ArtifactsScreen() {
           );
         })}
       </div>}
-      {!rows.length && <p className="py-16 text-center text-ink3">Nothing by that name. Clear the search to see everything.</p>}
+      {!rows.length && <p className="py-16 text-center text-ink3">Nothing by that name.</p>}
     </Page>
   );
 }
@@ -124,7 +124,7 @@ export function ArtifactScreen() {
         <div className="scroll min-w-0 flex-1 bg-canvas p-8">
           <div className="mx-auto max-w-[800px] rounded-xl border border-line bg-card px-10 py-8">
             <h2 className="text-title font-semibold">€25.3M is moving through SME lending</h2>
-            <p className="mt-1 text-ink2">Six files wait for an officer. Two of them are past their promised date.</p>
+            <p className="mt-1 text-ink2">Six files wait for an officer. Two are late.</p>
             <div className="mt-6 flex flex-wrap gap-x-12 gap-y-4"><Stat label="Open applications" value="61" /><Stat label="Median days to offer" value="4.2" delta="−3.1 since June" good /><Stat label="Accepted offers" value="74%" delta="+5 pts" good /></div>
             <div className="relative mt-8">
               <h3 className="mb-2 font-semibold">Amount at each stage, € million</h3>
@@ -148,7 +148,7 @@ export function ArtifactScreen() {
               <li key={c.n} className="border-b border-line py-4 last:border-0">
                 <div className="flex items-center gap-2"><Person name={c.who} size={24} /><b className="font-medium">{c.who}</b><span className="text-sm text-ink3">{c.at}</span><span className="num ml-auto grid size-5 place-items-center rounded-full bg-brand text-2xs font-semibold text-white">{c.n}</span></div>
                 <p className="mt-1.5">{c.text}</p>
-                {(c.agent || sent) && <p className="mt-2 flex gap-2 text-ink2"><Seal name="Credit Memo" hue={292} size={20} />{c.agent || 'On it. Version 7 will be ready in a minute.'}</p>}
+                {(c.agent || sent) && <p className="mt-2 flex gap-2 text-ink2"><Seal name="Credit Memo" hue={292} size={20} />{c.agent || 'Version 7 is ready in a minute.'}</p>}
               </li>
             ))}
           </ul>
@@ -212,7 +212,7 @@ export function BrowserScreen() {
             <input type="range" min={0} max={3} value={step} disabled={mine} onChange={(e) => setStep(Number(e.target.value))} aria-label="Step to show" aria-valuetext={STEPS[step].t} className="min-w-32 flex-1 accent-[var(--brand)]" />
             <span className="num w-[280px] truncate text-sm text-ink2">{live ? 'Now: ' : `${STEPS[step].at} `}{STEPS[step].t}</span>
           </div>
-          <p className="mt-2 flex shrink-0 items-start gap-2 text-sm text-ink3"><Lock size={14} className="mt-0.5 shrink-0" />{mine ? 'The agent cannot see the screen or your typing until you give control back.' : 'The session is recorded. Passwords and codes are blacked out in the recording.'}</p>
+          <p className="mt-2 flex shrink-0 items-start gap-2 text-sm text-ink3"><Lock size={14} className="mt-0.5 shrink-0" />{mine ? 'The agent sees nothing until you give control back.' : 'Recorded, with passwords and codes blacked out.'}</p>
         </div>
         <aside className="scroll w-[330px] shrink-0 border-l border-line px-5 py-5 @max-[900px]/app:hidden">
           <AgentName id="kyc-refresh" size={32} sub="Three-year refresh, step 4 of 9" />
@@ -225,7 +225,7 @@ export function BrowserScreen() {
               </li>
             ))}
           </ol>
-          <div className="mt-8 border-t border-line pt-5"><h2 className="font-semibold">Where it may go</h2><ul className="mt-2 space-y-1.5 text-ink2"><li className="flex items-center gap-2"><Check size={16} className="text-allow" />landregistry.example</li><li className="flex items-center gap-2"><Check size={16} className="text-allow" />companies.example</li></ul><p className="mt-2 text-sm text-ink3">Every other site is blocked for this agent.</p></div>
+          <div className="mt-8 border-t border-line pt-5"><h2 className="font-semibold">Where it may go</h2><ul className="mt-2 space-y-1.5 text-ink2"><li className="flex items-center gap-2"><Check size={16} className="text-allow" />landregistry.example</li><li className="flex items-center gap-2"><Check size={16} className="text-allow" />companies.example</li></ul><p className="mt-2 text-sm text-ink3">Other sites are blocked.</p></div>
         </aside>
       </div>
     </div>

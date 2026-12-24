@@ -21,7 +21,7 @@ export function AgentsScreen() {
   const count = (k: string) => found.filter((a) => FILTERS[k](a.status)).length;
   if (state === 'empty') return <AgentsEmpty />;
   return (
-    <Page title="Agents" sub="The bar on each card shows its mandate: what it does alone, what it asks about, and what it never does."
+    <Page title="Agents" sub="Bar: alone, asks first, never."
       actions={<><Link to="/new" className="mr-2 font-medium text-brandink hover:underline">Agent or SmartFlow?</Link><LinkButton to="/agents/new/describe" variant="primary" icon={Plus}>New agent</LinkButton></>}
       tabs={
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -32,9 +32,9 @@ export function AgentsScreen() {
           </div>
         </div>
       }>
-      {stale && <Notice tone="stale" title="Status last updated at 09:31." action={<Retry size="sm" primary={false} onClick={retry} />}>We cannot reach the status service. Agents keep working and still stop at their limits.</Notice>}
+      {stale && <Notice tone="stale" title="Status last updated at 09:31." action={<Retry size="sm" primary={false} onClick={retry} />}>Status did not load. Agents keep working.</Notice>}
       {state === 'loading' ? <AgentsLoading /> : <>
-      {!rows.length && <p className="py-16 text-center text-ink3">No agent matches that. Try a team name, or create one.</p>}
+      {!rows.length && <p className="py-16 text-center text-ink3">No agent matches that.</p>}
       {rows.length > 0 && (view === 'grid' ? (
         <div className="grid grid-cols-3 gap-4 @max-[1100px]/app:grid-cols-2 @max-[720px]/app:grid-cols-1">
           {rows.map((a) => (

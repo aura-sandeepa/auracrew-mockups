@@ -22,7 +22,7 @@ export function QualityBody() {
   const trend = TREND[sel[0]] ?? WEEKS.map((_, i) => Math.min(100, a.pass - 3 + Math.round(i / 4) + (i % 3 === 1 ? 1 : 0))).map((x, i) => (i === 11 ? a.pass : x));
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3"><p className="max-w-[64ch] text-ink2">Finished work is graded every night against the same five questions. An agent that drops below its risk level’s score on any of them pauses itself.</p><Button icon={Plus}>New test set</Button></div>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3"><p className="max-w-[64ch] text-ink2">Graded nightly. Below its pass mark, an agent pauses.</p><Button icon={Plus}>New test set</Button></div>
       <div className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-10 @max-[1180px]/app:grid-cols-1">
         <div className="scroll">
           <table className="num w-full min-w-[620px] border-separate border-spacing-0.5 text-left">
@@ -35,14 +35,14 @@ export function QualityBody() {
               ))}
             </tbody>
           </table>
-          <p className="mt-3 text-sm text-ink3">Stronger colour means more failures. The four shared and draft agents have their own test sets.</p>
+          <p className="mt-3 text-sm text-ink3">Stronger colour means more failures.</p>
           <Section title={`${a.name}, all questions`} className="mt-8"><LineChart labels={WEEKS} values={trend} min={70} max={100} unit="%" target={{ value: 80, label: 'Pauses below 80%' }} /></Section>
         </div>
         <aside>
           <div className="flex items-center gap-3"><Seal name={a.name} hue={a.hue} size={40} /><div><h2 className="text-lg font-semibold">{CHECKS[sel[1]]}</h2><p className="text-ink3">{a.name}</p></div><span className="num ml-auto text-title font-semibold">{v}%</span></div>
           {sel[0] === 'collections' && sel[1] === 4 ? (
             <>
-              <p className="mt-4">It kept asking for payment after 6 customers described illness or loss. The skill tells it to hand over. The agent read “I’ll manage” as consent to carry on.</p>
+              <p className="mt-4">It kept asking for payment after 6 customers described illness or loss. It read “I’ll manage” as a yes.</p>
               <h3 className="mt-6 mb-1 font-semibold">Calls that failed</h3>
               <ul className="border-t border-line">{[['Call 212-07', '“I’m in hospital until Friday”'], ['Call 212-19', '“My husband died in November”'], ['Call 212-26', '“I’ll manage, I skip meals”']].map(([c, q]) => <li key={c} className="border-b border-line py-3"><span className="flex items-center gap-2 font-medium"><X size={16} className="text-never" />{c}</span><span className="block pl-[23px] text-ink2">{q}</span></li>)}</ul>
               <div className="mt-5 rounded-xl bg-canvas p-4"><p className="font-medium">Paused since 08:15 today</p><p className="mt-1 text-ink2">Sofia Brandt’s team is phoning all six customers.</p><div className="mt-3 flex gap-2"><LinkButton to="/monitoring/run" variant="primary">See the run and the fix</LinkButton><LinkButton to="/monitoring/incidents">Open incident</LinkButton></div></div>
@@ -82,7 +82,7 @@ export function UsageBody() {
             );
           })}
         </ul>
-        <p className="mt-3 text-sm text-ink3">An agent at its budget finishes the task in hand, then waits.</p>
+        <p className="mt-3 text-sm text-ink3">At its budget, an agent finishes the task, then waits.</p>
       </Section>
     </>
   );
@@ -107,7 +107,7 @@ export function AuditScreen() {
   const rows = EVENTS.map((e, i) => ({ ...e, i })).filter((e) => tab === 'all' || (tab === 'agents' ? !!e.agent : tab === 'people' ? !e.agent && e.who !== 'AuraCrew' : e.res === 'Refused' || e.res === 'Held'));
   const e = EVENTS[sel];
   return (
-    <Page title="Audit trail" sub="Every call, decision and change, in order. Records can be added but never edited or removed."
+    <Page title="Audit trail" sub="Every call, decision and change. Read only."
       actions={<><SearchField placeholder="Search people, customers or tools" className="w-72" /><Button icon={Download}>Export for the regulator</Button></>}
       tabs={<Tabs value={tab} onChange={setTab} items={[{ id: 'all', label: 'Everything' }, { id: 'agents', label: 'Agents' }, { id: 'people', label: 'People' }, { id: 'blocked', label: 'Held or refused' }]} />}>
       <div className="grid grid-cols-[minmax(0,1fr)_380px] gap-8 @max-[1180px]/app:grid-cols-1">

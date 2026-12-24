@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { NavLink, useParams } from 'react-router-dom';
-import { Check, Minus, Users } from 'lucide-react';
-import { cx, LegendKey, Person, Section } from '../ui/kit';
+import { Link, NavLink, useParams } from 'react-router-dom';
+import { Check, ChevronRight, Minus, Users } from 'lucide-react';
+import { AppTile, Button, cx, LegendKey, Person, Section } from '../ui/kit';
 
 const NAV = [
   { name: 'Organisation', items: [['General', 'general'], ['People', 'people'], ['Teams', 'teams'], ['Roles and access', 'access'], ['Sign-in', 'sign-in']] },
   { name: 'Agents', items: [['Data and retention', 'data'], ['Browser and code', 'browser']] },
-  { name: 'Delivery', items: [['Environments', 'environments'], ['Git', 'git']] },
+  { name: 'Delivery', items: [['Where it runs', 'providers'], ['Environments', 'environments'], ['Git', 'git']] },
 ] as const;
 
 export function SettingsScreen() {
@@ -20,9 +20,37 @@ export function SettingsScreen() {
       </nav>
       <div className="scroll min-w-0 flex-1"><div className="mx-auto max-w-[920px] px-8 pt-8 pb-14 @max-[720px]/app:px-4">
         <h2 className="text-title font-semibold">{title}</h2>
-        {tab === 'access' ? <Access /> : <p className="mt-3 text-ink3">Not drawn yet. Roles and access shows the pattern for every settings page.</p>}
+        {tab === 'access' ? <Access /> : tab === 'providers' ? <Providers /> : <p className="mt-3 text-ink3">Not drawn yet. See Roles and access.</p>}
       </div></div>
     </div>
+  );
+}
+
+/* ── Where it runs: one provider per service, changed without touching an agent ── */
+
+const CLOUDS = ['Amazon Web Services', 'Our own servers', 'Microsoft Azure', 'Google Cloud'];
+const CLOUD_MARKS = [{ code: 'AW', hue: 55, logo: 'aws' }, { code: 'Ow', hue: 200 }, { code: 'Az', hue: 235, logo: 'azure' }, { code: 'GC', hue: 145, logo: 'gcp' }];
+const SERVICES: [name: string, does: string, at: number][] = [['Knowledge search', 'Finds the right page', 0], ['Agent memory', 'What agents keep', 1], ['Guardrail checks', 'Private data, hidden orders', 0], ['Agent runtime', 'Where agents run', 1]];
+const ELSEWHERE: [name: string, now: string, to: string][] = [['Models', '3 providers', '/llm-gateway/models'], ['Tools', '9 systems connected', '/tool-gateway/catalog']];
+
+function Providers() {
+  const [at, setAt] = useState(SERVICES.map((s) => s[2]));
+  const [sent, setSent] = useState(false);
+  const changes = at.filter((x, i) => x !== SERVICES[i][2]).length;
+  const row = 'grid grid-cols-[minmax(0,1fr)_260px] items-center gap-4 border-b border-line py-3 @max-[720px]/app:grid-cols-1 @max-[720px]/app:gap-2';
+  return (
+    <>
+      <p className="mt-1 text-ink3">One provider per service. Agents do not change.</p>
+      <ul className="mt-6 border-t border-line">
+        {SERVICES.map(([n, does], i) => (
+          <li key={n} className={row}><span><span className="block font-medium">{n}</span><span className="block text-sm text-ink3">{does}</span></span>
+            <span className="flex items-center gap-2"><AppTile of={CLOUD_MARKS[at[i]]} size={36} />
+            <select aria-label={n} value={at[i]} onChange={(e) => { setAt(at.map((x, j) => (j === i ? Number(e.target.value) : x))); setSent(false); }} className={cx('h-9 w-full rounded-lg border bg-surface px-3 outline-none focus:border-brand', at[i] !== SERVICES[i][2] ? 'border-brand font-semibold' : 'border-line2')}>{CLOUDS.map((c, k) => <option key={c} value={k}>{c}</option>)}</select></span></li>
+        ))}
+        {ELSEWHERE.map(([n, now, to]) => <li key={n} className={row}><span className="font-medium">{n}</span><Link to={to} className="flex h-9 items-center justify-between rounded-lg px-3 text-ink2 hover:bg-sunken hover:text-brandink">{now}<ChevronRight size={16} /></Link></li>)}
+      </ul>
+      <div className="mt-5 flex items-center gap-3">{sent ? <span role="status" className="flex items-center gap-1.5 font-medium"><Check size={16} className="text-allow" />Sent to Anders Rehn</span> : <Button variant="primary" disabled={!changes} onClick={() => setSent(true)}>{changes ? 'Test, then send for review' : 'Nothing changed yet'}</Button>}{changes > 0 && !sent && <Button onClick={() => setAt(SERVICES.map((s) => s[2]))}>Undo</Button>}</div>
+    </>
   );
 }
 
@@ -37,7 +65,7 @@ function Access() {
   const flip = (r: number, c: number) => setGrid(grid.map(([n, row], i) => [n, i === r ? row.map((v, j) => (j === c ? (((v + 2) % 3) as Can) : v)) : row]));
   return (
     <>
-      <p className="mt-1 max-w-[62ch] text-ink3">What each role may do. Select a cell to change it. People get roles from Entra ID groups.</p>
+      <p className="mt-1 max-w-[62ch] text-ink3">Select a cell to change it. Roles come from Entra ID groups.</p>
       <div className="scroll mt-6 rounded-xl border border-line bg-card">
         <table className="w-full min-w-[720px] text-center">
           <thead><tr><th className="w-[26%] px-4 text-left text-sm font-medium text-ink3">May</th>{ROLES.map((r) => <th key={r} className="h-11 text-sm font-semibold">{r}</th>)}</tr></thead>

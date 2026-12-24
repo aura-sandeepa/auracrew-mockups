@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from 'react';
 import {
-  Calculator, Code, FileInput, FileOutput, FileScan, FileType, Globe, MessageCircle, MessageSquare, MessagesSquare, MousePointerClick, Network, Newspaper, Search, type LucideIcon,
+  Calculator, Code, FileInput, FileOutput, FileScan, FileType, Globe, MessageSquare, MousePointerClick, Network, Newspaper, Search, type LucideIcon,
 } from 'lucide-react';
 import { APPS, type Tool } from './data';
+import { LOGOS } from './logos';
 
 /**
  * Every tool and every model there is, in one list. The Tool gateway and LLM gateway show it, and the same list opens
@@ -10,7 +11,7 @@ import { APPS, type Tool } from './data';
  * the actions of Core Banking, Outlook, Case Archive and Risk Warehouse are examples.
  */
 export type Effect = Tool['effect'];
-export const JOBS = ['Search and web', 'KYC and screening', 'Identity and signing', 'Credit data', 'Bank accounts', 'Property', 'Your own systems', 'Messages', 'Documents and files', 'Team and service', 'Data and code'] as const;
+export const JOBS = ['Search and web', 'KYC and screening', 'Identity and signing', 'Credit data', 'Bank accounts', 'Payments and cards', 'Property', 'Your own systems', 'Messages', 'Documents and files', 'Team and service', 'Data and code'] as const;
 export type Job = (typeof JOBS)[number];
 
 export interface CatalogTool {
@@ -42,6 +43,8 @@ const CATALOG: CatalogTool[] = [
   t('Identity and signing', 'signicat', 'eid', 'Confirm who someone is', 'BankID and other electronic IDs'),
   t('Identity and signing', 'signicat', 'eid-sign', 'Sign with electronic ID', 'Advanced signatures in the Nordics', 'Changes data'),
   t('Identity and signing', 'scrive', 'sign', 'Send for signature', 'Contracts and agreements', 'Changes data'),
+  m('Identity and signing', 'docusign', 'docusign', 'Send with Docusign', 'Contracts and agreements', 'Changes data'),
+  m('Identity and signing', 'okta', 'okta', 'Look up a colleague', 'Role, team and manager, from Okta'),
 
   t('Credit data', 'bureau', 'credit-score', 'Get a credit report', 'Score, debts and missed payments'),
   t('Credit data', 'uc', 'uc', 'Get a Swedish credit report', 'People and companies, from UC'),
@@ -49,6 +52,10 @@ const CATALOG: CatalogTool[] = [
 
   t('Bank accounts', 'banking', 'statements', 'Read accounts at other banks', 'Balances and payments, with consent'),
   t('Bank accounts', 'psd2', 'psd2', 'Read Swedish bank accounts', 'Balances and payments, with consent'),
+
+  m('Payments and cards', 'stripe', 'stripe', 'Read payments in Stripe', 'Charges, refunds and payouts'),
+  m('Payments and cards', 'visa', 'visa', 'Answer a Visa dispute', 'Evidence in the scheme’s format', 'Changes data'),
+  m('Payments and cards', 'mastercard', 'mastercard', 'Answer a Mastercard dispute', 'Evidence in the scheme’s format', 'Changes data'),
 
   t('Property', 'land', 'land', 'Look up who owns a property', 'Title, charges and restrictions'),
   t('Property', 'avm', 'avm', 'Value a home', 'An estimate from recent sales'),
@@ -60,12 +67,16 @@ const CATALOG: CatalogTool[] = [
   t('Your own systems', 'core', 'core-pay', 'Make or release a payment', 'Money leaves the bank', 'Moves money'),
   t('Your own systems', 'salesforce', 'crm', 'Update a case', 'Customers, cases and notes in Salesforce', 'Changes data'),
   m('Your own systems', 'sap', 'sap', 'Read the ledger', 'Accounts, invoices and cost centres'),
+  m('Your own systems', 'hubspot', 'hubspot', 'Update a contact', 'Companies, contacts and notes in HubSpot', 'Changes data'),
 
   t('Messages', 'mail', 'mail', 'Send an email', 'From a mailbox you choose', 'Changes data'),
   t('Messages', MessageSquare, 'sms', 'Send a text message', 'To a number on file', 'Changes data', true),
-  t('Messages', MessageCircle, 'whatsapp', 'Send a WhatsApp message', 'To a customer who agreed to it', 'Changes data', true),
+  t('Messages', 'twilio', 'twilio', 'Send a text with Twilio', 'From your own number', 'Changes data'),
+  t('Messages', 'whatsapp', 'whatsapp', 'Send a WhatsApp message', 'To a customer who agreed to it', 'Changes data'),
   m('Messages', 'teams', 'teams', 'Post in Microsoft Teams', 'To a channel or a colleague', 'Changes data'),
-  t('Messages', MessagesSquare, 'slack', 'Post in Slack', 'To a channel or a colleague', 'Changes data', true),
+  m('Messages', 'slack', 'slack', 'Post in Slack', 'To a channel or a colleague', 'Changes data'),
+  m('Messages', 'gcal', 'gcal', 'Book a meeting', 'In Google Calendar', 'Changes data'),
+  m('Messages', 'zoom', 'zoom', 'Read a meeting transcript', 'Zoom meetings the person was in'),
 
   t('Documents and files', FileScan, 'parse', 'Read a document', 'Scans, PDFs and forms into fields'),
   t('Documents and files', FileType, 'pdf', 'Make a PDF', 'Letters, memos and reports'),
@@ -75,16 +86,31 @@ const CATALOG: CatalogTool[] = [
 
   m('Documents and files', 'sharepoint', 'sharepoint', 'Search SharePoint', 'Files the person may already see'),
   m('Documents and files', 'gdrive', 'gdrive', 'Search Google Drive', 'Files the person may already see'),
+  m('Documents and files', 'onedrive', 'onedrive', 'Search OneDrive', 'Files the person may already see'),
+  m('Documents and files', 'box', 'box', 'Search Box', 'Files the person may already see'),
+  m('Documents and files', 'confluence', 'confluence', 'Search Confluence', 'Pages the person may already see'),
+  m('Documents and files', 's3', 's3', 'Read files in Amazon S3', 'Buckets you choose'),
 
   m('Team and service', 'jira', 'jira', 'Create or update a Jira issue', 'Projects you choose', 'Changes data'),
   m('Team and service', 'servicenow', 'servicenow', 'Open a ServiceNow request', 'IT, access and facilities', 'Changes data'),
   m('Team and service', 'zendesk', 'zendesk', 'Answer a Zendesk ticket', 'As a draft or sent', 'Changes data'),
   m('Team and service', 'notion', 'notion', 'Search Notion', 'Pages and tables'),
   m('Team and service', 'github', 'github', 'Read code and issues', 'Repositories you choose'),
+  m('Team and service', 'asana', 'asana', 'Create or update an Asana task', 'Projects you choose', 'Changes data'),
+  m('Team and service', 'linear', 'linear', 'Create or update a Linear issue', 'Teams you choose', 'Changes data'),
+  m('Team and service', 'intercom', 'intercom', 'Answer an Intercom chat', 'As a draft or sent', 'Changes data'),
+  m('Team and service', 'pagerduty', 'pagerduty', 'Page the person on call', 'For an incident you name', 'Changes data'),
+  m('Team and service', 'datadog', 'datadog', 'Read alerts and logs', 'Services you choose, in Datadog'),
 
   t('Data and code', 'warehouse', 'sql', 'Ask a database', 'Reads only, from tables you allow'),
   m('Data and code', 'snowflake', 'snowflake', 'Ask Snowflake', 'Reads only, from tables you allow'),
   m('Data and code', 'databricks', 'databricks', 'Ask Databricks', 'Reads only, from tables you allow'),
+  m('Data and code', 'bigquery', 'bigquery', 'Ask BigQuery', 'Reads only, from tables you allow'),
+  m('Data and code', 'mongodb', 'mongodb', 'Ask MongoDB', 'Reads only, from collections you allow'),
+  m('Data and code', 'elastic', 'elastic', 'Search Elasticsearch', 'Indexes you allow'),
+  m('Data and code', 'kafka', 'kafka', 'Read an event stream', 'Topics you allow, in Kafka'),
+  m('Data and code', 'tableau', 'tableau', 'Read a Tableau dashboard', 'Views the person may already see'),
+  m('Data and code', 'powerbi', 'powerbi', 'Read a Power BI report', 'Reports the person may already see'),
   t('Data and code', Calculator, 'calc', 'Calculate', 'Exact sums, never guessed by a model'),
   t('Data and code', Code, 'code', 'Run code', 'In a closed room with no way out', 'Reads', true),
 ];
@@ -98,6 +124,11 @@ export const NEEDS: Record<string, string> = {
   asiakas: 'User name and password from Asiakastieto', psd2: 'Your licence certificate', india: 'Key from your provider',
   sharepoint: 'Sign-in from your Microsoft administrator', teams: 'Sign-in from your Microsoft administrator', gdrive: 'Sign-in from your Google administrator', jira: 'Key from your Atlassian administrator',
   servicenow: 'Service account in ServiceNow', zendesk: 'Key from Zendesk', notion: 'Key from Notion', github: 'App key from GitHub', snowflake: 'Read-only role in Snowflake', databricks: 'Read-only key from Databricks', sap: 'Service account in SAP',
+  slack: 'App installed by your Slack administrator', whatsapp: 'Business account from Meta', twilio: 'Key from Twilio', gcal: 'Sign-in from your Google administrator', zoom: 'App approved by your Zoom administrator',
+  docusign: 'Key from Docusign', okta: 'Read-only key from Okta', hubspot: 'Key from HubSpot', confluence: 'Key from your Atlassian administrator', box: 'Sign-in from your Box administrator',
+  onedrive: 'Sign-in from your Microsoft administrator', s3: 'Read-only role in AWS', asana: 'Key from Asana', linear: 'Key from Linear', intercom: 'Key from Intercom', pagerduty: 'Key from PagerDuty',
+  datadog: 'Read-only key from Datadog', bigquery: 'Read-only service account in Google Cloud', mongodb: 'Read-only user in MongoDB', elastic: 'Read-only key from Elastic', kafka: 'Read-only user on your cluster',
+  tableau: 'Sign-in from your Tableau administrator', powerbi: 'Sign-in from your Microsoft administrator', stripe: 'Restricted key from Stripe', visa: 'Your acquirer credentials', mastercard: 'Your acquirer credentials',
 };
 
 /* ── On, off and connected: remembered until the page is reloaded ── */
@@ -133,7 +164,7 @@ export function addOwn(kind: OwnKind, name: string, picked: string[]) {
 /* ── Models, and the providers they come from ── */
 
 export type Place = 'Stockholm' | 'Frankfurt' | 'Oslo' | 'Paris' | 'In the EU' | 'Outside the EU';
-export interface Provider { id: string; name: string; code: string; hue: number; how: string; needs?: string; since?: string }
+export interface Provider { id: string; name: string; code: string; hue: number; how: string; needs?: string; since?: string; logo?: string }
 export const PROVIDERS: Provider[] = [
   { id: 'bedrock', name: 'Amazon Bedrock', code: 'Be', hue: 55, how: 'Many makers, one contract', since: 'Stockholm, Frankfurt, Paris' },
   { id: 'own', name: 'Our own servers', code: 'Ow', hue: 200, how: 'Models you run yourself', since: 'Oslo' },
@@ -144,6 +175,10 @@ export const PROVIDERS: Provider[] = [
   { id: 'mistral', name: 'Mistral', code: 'Mi', hue: 20, how: 'European maker', needs: 'API key from Mistral' },
   { id: 'other', name: 'Any other address', code: '··', hue: 280, how: 'Works like the OpenAI API', needs: 'Address and key' },
 ];
+for (const p of PROVIDERS) if (p.id in LOGOS) p.logo = p.id;
+/** The mark of whoever made a model. */
+const MAKERS: Record<string, string> = { Anthropic: 'anthropic', 'Z.ai': 'zai', Mistral: 'mistral', Amazon: 'amazon', Cohere: 'cohere', OpenAI: 'openai', Google: 'google' };
+export const makerOf = (maker: string) => ({ code: maker.slice(0, 2), hue: 260, logo: MAKERS[maker] });
 export interface Model { name: string; maker: string; from: string; where: Place; good: string; state: 'on' | 'asked' | 'ready' }
 const MODELS: Model[] = [
   { name: 'Claude Opus 5.6', maker: 'Anthropic', from: 'bedrock', where: 'Stockholm', good: 'Hard decisions, long cases', state: 'on' },

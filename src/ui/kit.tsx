@@ -2,6 +2,7 @@ import { useRef, useState, type ButtonHTMLAttributes, type ReactNode, type Ref }
 import { Link } from 'react-router-dom';
 import { Check, ChevronRight, Search, type LucideIcon } from 'lucide-react';
 import { agentById, type Agent } from '../data';
+import { LOGOS } from '../logos';
 import { Seal } from './Seal';
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
@@ -155,8 +156,14 @@ export function Person({ name, size = 24 }: { name: string; size?: number }) {
   );
 }
 
-/** Connector tile. Lettered on purpose: no third-party logos in the mockups. */
-export function AppTile({ code, hue, size = 32 }: { code: string; hue: number; size?: number }) {
+/** Connector tile: the brand's own mark where there is one, letters for the bank's own systems. */
+export function AppTile({ of, size = 32 }: { of: { code: string; hue: number; logo?: string }; size?: number }) {
+  const { code, hue } = of, logo = of.logo ? LOGOS[of.logo] : undefined;
+  if (logo) return (
+    <span aria-hidden="true" className="grid shrink-0 place-items-center rounded-lg border border-black/10 bg-white" style={{ width: size, height: size, color: logo.c ?? '#000' }}>
+      <svg viewBox={logo.v} width={size * 0.64} height={size * 0.64} fill="currentColor" dangerouslySetInnerHTML={{ __html: logo.b }} />
+    </span>
+  );
   return (
     <span aria-hidden="true" className="grid shrink-0 place-items-center rounded-lg font-semibold tracking-tight"
       style={{ width: size, height: size, fontSize: size * 0.36, color: `oklch(var(--seal-l) 0.12 ${hue})`, background: `color-mix(in oklab, oklch(var(--seal-l) 0.12 ${hue}) 14%, var(--surface))` }}>
