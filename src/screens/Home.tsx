@@ -23,9 +23,9 @@ const NOW: Record<string, [string, string]> = {
   screening: ['Checking 11 directors against updated lists', '7 of 11'],
 };
 const NEWS = [
-  { icon: TrendingDown, tone: 'text-allow', title: 'Alert backlog is down to 38', body: 'AML Triage closed 171 alerts yesterday. Nine went to an investigator.', to: '/agents/aml-triage/performance' },
-  { icon: TriangleAlert, tone: 'text-never', title: 'Early Collections is paused', body: 'It failed the vulnerable customer check on 6 of 31 calls. Sofia Brandt is reviewing them.', to: '/monitoring/run' },
-  { icon: Check, tone: 'text-allow', title: 'November liquidity return is ready', body: 'All 14 variances are explained. Anders Rehn files it on Friday.', to: '/artifacts' },
+  { icon: TrendingDown, tone: 'text-allow', title: 'Alert backlog is down to 38', body: '171 closed yesterday. Nine went to an investigator.', to: '/agents/aml-triage/performance' },
+  { icon: TriangleAlert, tone: 'text-never', title: 'Early Collections is paused', body: 'It failed the vulnerable customer check on 6 of 31 calls.', to: '/monitoring/run' },
+  { icon: Check, tone: 'text-allow', title: 'November liquidity return is ready', body: 'Anders Rehn files it on Friday.', to: '/artifacts' },
 ];
 
 const COUNT = ['Nothing needs', 'One thing needs', 'Two things need', 'Three things need', 'Four things need', 'Five things need'];
@@ -76,7 +76,7 @@ export function Home() {
         </form>
         {plan ? (
           <div className="mt-3 rounded-xl bg-brandwash p-4">
-            <p className="font-medium">{PLANS[plan] ? 'Here is how the crew would do it' : 'Mockup: an example plan.'}</p>
+            <p className="font-medium">{PLANS[plan] ? 'The plan' : 'Mockup: an example plan.'}</p>
             <ol className="mt-2 space-y-2">
               {(PLANS[plan] ?? PLANS[IDEAS[0]]).map(([id, what]) => (
                 <li key={id} className="flex items-center gap-3"><Seal name={agentById(id).name} hue={agentById(id).hue} size={20} /><span><b className="font-medium">{agentById(id).name}</b> {what}</span></li>
@@ -92,7 +92,7 @@ export function Home() {
 
         <section className="mt-10 rounded-2xl border border-line bg-card" aria-label="What the crew may do today">
           {state === 'loading' ? <CrewLoading /> : state === 'error' ? (
-            <div className="px-6 py-6"><Problem title="We cannot show what the crew is doing" still={['Agents keep working, and still stop at their limits', 'Your inbox above is up to date']} actions={<><Retry onClick={retry} /><LinkButton to="/tasks">Open tasks instead</LinkButton></>}><p>Status did not load at 09:40. The agents are not affected.</p></Problem></div>
+            <div className="px-6 py-6"><Problem title="Crew status did not load" still={['Agents keep working', 'Your inbox above is up to date']} actions={<><Retry onClick={retry} /><LinkButton to="/tasks">Open tasks instead</LinkButton></>}><p>No answer at 09:40.</p></Problem></div>
           ) : <>
           <div className="px-5 pt-4 pb-5">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -153,12 +153,12 @@ function Decision({ decision }: { decision?: 'approved' | 'declined' }) {
     <article className="rounded-2xl border border-line2 bg-card p-6 @max-[720px]/app:p-4">
       <div className="flex items-center gap-3"><Seal name={a.name} hue={a.hue} size={26} /><span className="text-ink2"><b className="font-medium text-ink">{a.name}</b> wants to offer</span><span className="num ml-auto text-sm font-medium text-ask">Due 16:00</span></div>
       <p className="num mt-3 text-6xl leading-[1.1] font-medium @max-[720px]/app:text-5xl">€480,000</p>
-      <p className="text-ink2">to Fjordline Seafood AS, as working capital for 24 months</p>
+      <p className="text-ink2">to Fjordline Seafood AS, for 24 months</p>
       <div className="mt-5 flex gap-0.5" role="img" aria-label="Credit Memo may offer 250,000 euro alone. The other 230,000 euro needs you.">
         <span className="auth-alone h-[18px] w-[52.1%] rounded-[2px]" /><span className="auth-ask h-[18px] flex-1 rounded-[2px]" />
       </div>
       <div className="num mt-1.5 flex text-sm text-ink2"><span className="w-[52.1%]">€250,000 it may offer alone</span><span className="font-medium text-ask">€230,000 needs you</span></div>
-      <p className="mt-4 max-w-[58ch] text-ink2">Cash flow covers the debt 1.62 times. Policy asks for 1.25. One customer buys 38% of its volume.</p>
+      <p className="mt-4 max-w-[58ch] text-ink2">Cash flow covers the debt 1.62 times. One customer buys 38% of volume.</p>
       <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-3"><LinkButton to="/inbox?item=offer" variant="primary">Review and sign</LinkButton><span className="flex items-center gap-2 text-sm text-ink3"><Person name="Jonas Feld" size={22} />Jonas Feld signed at 09:34</span></div>
     </article>
   );

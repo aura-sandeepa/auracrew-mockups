@@ -74,7 +74,7 @@ export function InboxScreen() {
         {unsaved && item.id === 'offer' ? (
           <footer role="alert" className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t-2 border-never bg-surface px-8 py-4 @max-[720px]/app:px-4">
             <CircleAlert size={20} className="shrink-0 self-start text-never" />
-            <p className="min-w-0 flex-1 basis-64"><b className="block font-semibold">Your approval was not saved, so no offer was sent</b><span className="text-ink2">The audit trail did not answer at 09:40. You have until 16:00.</span></p>
+            <p className="min-w-0 flex-1 basis-64"><b className="block font-semibold">Approval not saved. No offer was sent</b><span className="text-ink2">The audit trail did not answer. You have until 16:00.</span></p>
             <div className="flex gap-2"><Retry onClick={() => { decide('offer', 'approved'); clear(); }} /><Button onClick={clear}>Not now</Button></div>
           </footer>
         ) : <footer className="flex flex-wrap items-center gap-2 border-t border-line bg-surface px-8 py-4 @max-[720px]/app:px-4">
@@ -117,7 +117,7 @@ function OfferBody({ decision, unsaved }: { decision?: Decision; unsaved?: boole
   return (
     <>
       <div className="mt-5 rounded-xl bg-askwash px-4 pt-4 pb-4">
-        <p className="font-medium text-ask">This is €230,000 over what Credit Memo may offer alone</p>
+        <p className="font-medium text-ask">€230,000 over Credit Memo’s limit</p>
         <div className="relative mt-3 h-2.5" role="img" aria-label="Limit 250,000 euro, requested 480,000 euro">
           <span className="auth-ask absolute inset-y-0 right-0 left-[52.6%] rounded-r-[3px]" />
           <span className="auth-alone absolute inset-y-0 left-0 w-[52.1%] rounded-l-[3px]" />
@@ -138,13 +138,13 @@ function OfferBody({ decision, unsaved }: { decision?: Decision; unsaved?: boole
       <Section title="Why Credit Memo recommends it" className="mt-8">
         <ul className="space-y-3">
           {[
-            ['Cash flow covers debt 1.62 times. Policy asks for 1.25.', 'Accounts 2025, page 14'],
-            ['No sanctions or PEP matches for 4 owners and 3 directors.', 'Sanctions Screening, 09:19'],
-            ['Turnover on our accounts rose 11% in a year.', 'Core Banking, 24 months'],
+            ['Cash flow covers debt 1.62 times. Policy: 1.25.', 'Accounts 2025, page 14'],
+            ['No sanctions or PEP matches, 7 people.', 'Sanctions Screening, 09:19'],
+            ['Turnover rose 11% in a year.', 'Core Banking, 24 months'],
           ].map(([t, src]) => (
             <li key={t} className="flex gap-3"><Check size={16} className="mt-0.5 shrink-0 text-allow" /><span>{t} <span className="inline-flex items-center gap-1 text-sm text-brandink"><FileText size={12} />{src}</span></span></li>
           ))}
-          <li className="flex gap-3"><Clock size={16} className="mt-0.5 shrink-0 text-ask" /><span>One customer buys 38% of its volume. The memo adds a yearly review.</span></li>
+          <li className="flex gap-3"><Clock size={16} className="mt-0.5 shrink-0 text-ask" /><span>One customer buys 38% of volume.</span></li>
         </ul>
       </Section>
 
@@ -162,12 +162,12 @@ function OfferBody({ decision, unsaved }: { decision?: Decision; unsaved?: boole
 function TakeoverBody() {
   return (
     <>
-      <p className="mt-4 max-w-[62ch]">The Land Registry asks for BankID. Sign in and the agent carries on. It never sees your code.</p>
+      <p className="mt-4 max-w-[62ch]">The Land Registry asks for BankID. The agent never sees your code.</p>
       <div className="mt-5 overflow-hidden rounded-xl border border-line2"><PortalPreview compact /></div>
-      <Section title="What the agent does after you sign in" className="mt-8">
+      <Section title="After you sign in" className="mt-8">
         <ol className="list-decimal space-y-1.5 pl-6 marker:text-ink3 [&_li]:pl-1">
-          <li>Finds the title for Hallberg’s warehouse in Norrtälje</li>
-          <li>Downloads the ownership extract to the case archive</li>
+          <li>Finds the title for Hallberg’s warehouse</li>
+          <li>Saves the ownership extract</li>
           <li>Signs out and closes the browser</li>
         </ol>
       </Section>
@@ -176,9 +176,9 @@ function TakeoverBody() {
 }
 
 const OTHER: Record<string, { lead: string; rows: [string, string, string?][] }> = {
-  sar: { lead: 'Four new accounts took 61 deposits just under €10,000, then paid one recipient. The report is drafted.', rows: [['Total received', '€581,400', 'Core Banking'], ['Accounts', '4, same address'], ['Pattern', 'Structuring'], ['Report', '6 pages, 23 sources'], ['File by', '18 Dec 2026, 05:10']] },
-  learn: { lead: 'Your team repaired 14 payments by taking the BIC from the IBAN. Payment Repair can do this alone.', rows: [['Would have fixed', '212 of 218 past cases', 'Replayed on 90 days'], ['Would have got wrong', '0'], ['Still asks about', '6 closed banks'], ['Change', 'One paragraph in its instructions']] },
-  budget: { lead: 'Alerts rose 31% after the new monitoring rules of 8 December.', rows: [['Now', '148M of 170M tokens'], ['Asked for', '200M tokens a month'], ['Forecast', '193M by 31 December'], ['If declined', 'The agent stops around 22 December']] },
+  sar: { lead: 'Four new accounts took 61 deposits just under €10,000, then paid one recipient.', rows: [['Total received', '€581,400', 'Core Banking'], ['Accounts', '4, same address'], ['Pattern', 'Structuring'], ['Report', '6 pages, 23 sources'], ['File by', '18 Dec 2026, 05:10']] },
+  learn: { lead: 'Your team fixed 14 payments by taking the BIC from the IBAN.', rows: [['Would have fixed', '212 of 218 past cases', 'Replayed on 90 days'], ['Would have got wrong', '0'], ['Still asks about', '6 closed banks'], ['Change', 'One paragraph in its instructions']] },
+  budget: { lead: 'Alerts rose 31% after the new rules of 8 December.', rows: [['Now', '148M of 170M tokens'], ['Asked for', '200M tokens a month'], ['Forecast', '193M by 31 December'], ['If declined', 'The agent stops around 22 December']] },
 };
 function OtherBody({ id }: { id: string }) {
   const o = OTHER[id];

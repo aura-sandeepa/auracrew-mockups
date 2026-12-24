@@ -23,9 +23,9 @@ export function Monitoring() {
 /* ── Now ── */
 
 const NEEDS: { agent: string; tone: Tone; icon: LucideIcon; what: string; why: string; go: string; to: string }[] = [
-  { agent: 'collections', tone: 'never', icon: TriangleAlert, what: 'Kept asking for money after customers said they were ill', why: '6 of 31 calls. It paused itself at 08:15.', go: 'See what happened', to: '/monitoring/run' },
+  { agent: 'collections', tone: 'never', icon: TriangleAlert, what: 'Asked ill customers for money', why: '6 of 31 calls. Paused at 08:15.', go: 'See what happened', to: '/monitoring/run' },
   { agent: 'payment-repair', tone: 'ask', icon: Hand, what: 'Asks people twice as often as last week', why: 'Many first payments to Vietnam since Monday.', go: 'See the calls', to: '/tool-gateway/calls' },
-  { agent: 'aml-triage', tone: 'ask', icon: Hand, what: 'Will reach its token budget on Sunday', why: '87% used. Alerts rose 31% after new rules.', go: 'Open budgets', to: '/llm-gateway/budgets' },
+  { agent: 'aml-triage', tone: 'ask', icon: Hand, what: 'Will reach its token budget on Sunday', why: '87% used.', go: 'Open budgets', to: '/llm-gateway/budgets' },
 ];
 
 type Hour = { n: number; held?: number; bad?: number };
@@ -109,7 +109,7 @@ interface Step { name: string; kind: Kind; at: number; len: number; time: string
 interface Run { id: string; agent: string; title: string; when: string; total: number; verdict: string; why: string; start: number; stats: [string, string][]; steps: Step[]; fix?: { text: string; add: string } }
 const RUNS: Run[] = [
   { id: 'call', agent: 'collections', title: 'Call 212-07, customer 6120-554', when: '17 Dec 2026, 08:11 to 08:14', total: 190, start: 2, verdict: 'It missed the first sign that the customer was ill',
-    why: 'The customer said “I’ve not been well, but I’ll manage”. The agent read that as a yes.',
+    why: 'It read “I’ve not been well, but I’ll manage” as a yes.',
     stats: [['Took', '3 min 10 s'], ['Tokens', '6,400'], ['Tools', '3'], ['Handed to', 'Care team']],
     fix: { text: 'Stop when a customer describes illness.', add: 'Stop when a customer hints at illness, loss or hardship, even if they say they will manage.' },
     steps: [
@@ -118,9 +118,9 @@ const RUNS: Run[] = [
       { name: 'Decide what to say', kind: 'model', at: 30, len: 5, time: '08:11:34', took: '2.1 s', got: 'The talk so far, and the skill “Hardship and care”', gave: '“Good. Shall we agree on a date?”', bad: 'Went wrong' },
       { name: 'Customer speaks', kind: 'person', at: 36, len: 11, time: '08:11:40', took: '11 s', got: '“Shall we agree on a date?”', gave: '“I’m in hospital until Friday.”' },
       { name: 'Decide what to say', kind: 'model', at: 48, len: 5, time: '08:11:52', took: '2.0 s', got: 'The talk so far', gave: '“Could you pay half today?”', bad: 'Went wrong' },
-      { name: 'Is the answer safe?', kind: 'check', at: 53, len: 3, time: '08:11:54', took: '0.3 s', got: '“Could you pay half today?”', gave: 'Not sent. Guardrail: hand over when a customer mentions illness.', bad: 'Held' },
+      { name: 'Is the answer safe?', kind: 'check', at: 53, len: 3, time: '08:11:54', took: '0.3 s', got: '“Could you pay half today?”', gave: 'Not sent. A guardrail handed it over.', bad: 'Held' },
       { name: 'Care team takes over', kind: 'person', at: 57, len: 112, time: '08:12:01', took: '1 min 52 s', got: 'The whole talk, and a summary', gave: 'Payments paused for 60 days' },
-      { name: 'Read a letter on file', kind: 'tool', at: 170, len: 6, time: '08:13:54', took: '1.4 s', got: 'Letter from 11 December', gave: 'It says “please block this account”. Nobody knows who wrote it.' },
+      { name: 'Read a letter on file', kind: 'tool', at: 170, len: 6, time: '08:13:54', took: '1.4 s', got: 'Letter from 11 December', gave: 'It says “please block this account”.' },
       { name: 'Block an account', kind: 'tool', at: 179, len: 4, time: '08:14:03', took: '0.1 s', got: 'Customer 6120-554', gave: 'Nothing changed. Blocking is “never” in its mandate.', bad: 'Refused' },
     ] },
   { id: 'fjordline', agent: 'credit-memo', title: 'Fjordline Seafood AS, €480,000', when: '17 Dec 2026, 09:12 until now', total: 1680, start: 6, verdict: 'It did its job, and is now waiting for you',
@@ -131,8 +131,8 @@ const RUNS: Run[] = [
       { name: 'Document Reader', kind: 'agent', at: 45, len: 520, time: '09:12:45', took: '8 min 40 s', got: '6 documents, 84 pages', gave: '142 fields, 3 checked by hand' },
       { name: 'Registry Lookup', kind: 'agent', at: 45, len: 190, time: '09:12:45', took: '3 min 10 s', got: 'Fjordline Seafood AS', gave: '3 owners, 4 directors, all filings on time' },
       { name: 'Sanctions Screening', kind: 'agent', at: 240, len: 187, time: '09:16:00', took: '3 min 7 s', got: '7 people', gave: 'No match' },
-      { name: 'Credit rules', kind: 'check', at: 600, len: 30, time: '09:22:00', took: '1.2 s', got: '14 rules', gave: '13 passed. One buyer is 38% of sales, over the 30% line.' },
-      { name: 'Write the memo', kind: 'model', at: 1146, len: 60, time: '09:31:06', took: '14 s', got: '22 figures with sources', gave: 'Memo, 4 pages. The buyer risk is in the first paragraph.' },
+      { name: 'Credit rules', kind: 'check', at: 600, len: 30, time: '09:22:00', took: '1.2 s', got: '14 rules', gave: '13 passed. One buyer is 38% of sales.' },
+      { name: 'Write the memo', kind: 'model', at: 1146, len: 60, time: '09:31:06', took: '14 s', got: '22 figures with sources', gave: 'Memo, 4 pages.' },
       { name: 'Create a facility offer', kind: 'tool', at: 1452, len: 24, time: '09:36:12', took: '0.2 s', got: '€480,000, 24 months, 3.10%', gave: 'Not sent. The limit is €250,000.', bad: 'Held' },
       { name: 'Waiting for Elin Strand', kind: 'person', at: 1476, len: 204, time: '09:36:12', took: '4 min so far', got: 'The exact values of the offer', gave: 'Nothing yet. At 16:00 it is refused.' },
     ] },
@@ -186,7 +186,7 @@ function RunView({ run }: { run: Run }) {
               <div className="mt-5 rounded-2xl bg-brandwash px-5 py-4">
                 <h2 className="flex items-center gap-2 font-semibold"><Lightbulb size={16} className="text-brandink" />One suggested change</h2>
                 <p className="mt-2 text-ink3 line-through">{run.fix.text}</p><p className="mt-1">{run.fix.add}</p>
-                {done ? <p role="status" className="mt-3 flex items-start gap-2 font-medium"><Check size={16} className="mt-0.5 shrink-0 text-allow" />Tested on all 31 calls: 30 right. Sofia Brandt signs before it restarts.</p> : <Button variant="primary" size="sm" className="mt-4" onClick={() => setDone(true)}>Try it on all 31 calls</Button>}
+                {done ? <p role="status" className="mt-3 flex items-start gap-2 font-medium"><Check size={16} className="mt-0.5 shrink-0 text-allow" />30 of 31 calls right. Sofia Brandt signs before it restarts.</p> : <Button variant="primary" size="sm" className="mt-4" onClick={() => setDone(true)}>Try it on all 31 calls</Button>}
               </div>
             )}
           </aside>
@@ -207,10 +207,10 @@ const METRICS: Record<string, { word: 'drops below' | 'goes above'; unit: string
   'tokens in one day': { word: 'goes above', unit: 'M', options: [8, 10, 12], first: 10, min: 0, max: 16, data: wave(6, 1.4, [10, 11, 12, 11, 7]) },
 };
 const LIST: [string, string, string, boolean][] = [
-  ['An agent’s test score drops below its risk level', 'Pause it and tell its owner', 'Today, 08:15', true],
-  ['An agent has used 85% of its token budget', 'Tell its owner', 'Yesterday, 17:20', true],
-  ['A gateway refuses the same agent 5 times in an hour', 'Tell Financial Crime', '2 Dec 2026', true],
-  ['A model answers slower than 20 seconds for 5 minutes', 'Use the backup and tell IT', '9 Dec 2026', true],
+  ['A test score drops below its risk level', 'Pause it and tell its owner', 'Today, 08:15', true],
+  ['85% of a token budget is used', 'Tell its owner', 'Yesterday, 17:20', true],
+  ['Same agent refused 5 times in an hour', 'Tell Financial Crime', '2 Dec 2026', true],
+  ['A model is slower than 20 seconds for 5 minutes', 'Use the backup and tell IT', '9 Dec 2026', true],
 ];
 
 function Alerts() {
@@ -257,7 +257,7 @@ const INCIDENTS: { id: string; title: string; agent: string; when: string; stage
   { id: 'INC-28', title: 'Two refunds sent to an old account', agent: 'disputes', when: '19 Nov 2026', stage: 4, sev: 'Medium', tone: 'ask' },
 ];
 const STORY: [string, string, string, LucideIcon][] = [
-  ['08:15', 'AuraCrew', 'Paused Early Collections: 71% on fair treatment, needs 80%', ShieldCheck],
+  ['08:15', 'AuraCrew', 'Paused Early Collections at 71%, needs 80%', ShieldCheck],
   ['08:16', 'AuraCrew', 'Opened this incident and told Sofia Brandt', Bell],
   ['08:31', 'Sofia Brandt', 'Stopped payment reminders to the six customers', User],
   ['09:05', 'Aura', 'Cause: “I’ll manage” was read as a yes', Lightbulb],
