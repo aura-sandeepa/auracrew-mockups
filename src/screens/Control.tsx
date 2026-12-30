@@ -60,19 +60,23 @@ const D14 = ['4 Dec', '5 Dec', '6 Dec', '7 Dec', '8 Dec', '9 Dec', '10 Dec', '11
 const BUDGET: Record<string, number> = { 'aml-triage': 170, 'credit-memo': 150, 'kyc-refresh': 120, 'document-reader': 90, 'payment-repair': 80, disputes: 70 };
 
 const AT_BUDGET = ['Finish, then wait', 'Use a smaller model', 'Ask me'];
+/** Euros for a million tokens, in and out blended. */
+const PRICE: Record<string, number> = { 'Claude Opus 5.6': 19, 'Claude Sonnet 5.6': 8, 'Claude Haiku 5.5': 2 };
+const RPM = '60';
 
 export function UsageBody() {
   const [asked, setAsked] = useState(true);
   const [budget, setBudget] = useState(BUDGET), [at, setAt] = useState<Record<string, string>>({});
   const [open, setOpen] = useState<string>(), [sent, setSent] = useState(false);
+  const [rpm, setRpm] = useState<Record<string, string>>({});
   /** The request in the banner is yours to grant, so it takes effect at once. The rest goes to a second person. */
   const [granted, setGranted] = useState(false);
   const base = (id: string) => (granted && id === 'aml-triage' ? 200 : BUDGET[id]);
-  const changed = Object.keys(budget).filter((id) => budget[id] !== base(id) || (at[id] && at[id] !== AT_BUDGET[0]));
+  const changed = Object.keys(budget).filter((id) => budget[id] !== base(id) || (at[id] && at[id] !== AT_BUDGET[0]) || (rpm[id] ?? RPM) !== RPM);
   const edit = (f: () => void) => { setSent(false); f(); };
   return (
     <>
-      <div className="flex flex-wrap gap-x-12 gap-y-4"><Stat label="Tokens, 30 days" value="612M" delta="+19%" /><Stat label="Tokens per task" value="21K" delta="−4%" good /><Stat label="Sent to a smaller model" value="38%" delta="+6 pts" good /><Stat label="Agents near their budget" value={String(Object.keys(budget).filter((id) => agentById(id).tokens / budget[id] > 0.8).length)} /></div>
+      <div className="flex flex-wrap gap-x-12 gap-y-4"><Stat label="Tokens, 30 days" value="612M" delta="+19%" /><Stat label="Cost, 30 days" value="€7,460" delta="+17%" /><Stat label="Sent to a smaller model" value="38%" delta="+6 pts" good /><Stat label="Agents near their budget" value={String(Object.keys(budget).filter((id) => agentById(id).tokens / budget[id] > 0.8).length)} /></div>
       <Section title="Tokens a day, millions" className="mt-10" action={<Legend names={['Financial Crime', 'SME Lending', 'Shared', 'Other teams']} />}>
         <Columns labels={D14} names={['Financial Crime', 'SME Lending', 'Shared', 'Other teams']} unit="M" max={40} height={220} limit={{ value: 32, label: 'Alert at 32M' }}
           series={[[7, 3, 2, 7, 11, 11, 12, 12, 4, 3, 12, 13, 13, 6], [4, 1, 1, 4, 4, 5, 4, 4, 1, 1, 5, 5, 5, 2], [4, 2, 1, 4, 4, 4, 5, 4, 2, 1, 5, 5, 4, 2], [5, 2, 2, 6, 5, 6, 5, 6, 2, 2, 6, 6, 7, 3]]} />
@@ -84,6 +88,7 @@ export function UsageBody() {
             const g = agentById(id), p = Math.min(1, g.tokens / (b || 1)), isOpen = open === id;
             // Used so far, at the pace of the working days behind us.
             const days = Math.round((b - g.tokens) / (g.tokens / 22));
+            const cost = (g.tokens * (PRICE[g.model] ?? 8)).toLocaleString('en');
             return (
               <li key={id} className="border-b border-line">
                 <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? undefined : id)} className={cx('grid w-full grid-cols-[220px_1fr_190px_16px] items-center gap-5 py-3 text-left transition-colors hover:bg-sunken @max-[720px]/app:grid-cols-[minmax(0,1fr)_16px] @max-[720px]/app:gap-2', isOpen && 'bg-sunken')}>
@@ -95,8 +100,9 @@ export function UsageBody() {
                 <div className="fold" data-open={isOpen} inert={!isOpen}><div className="min-h-0 overflow-hidden">
                   <div className="flex flex-wrap items-end gap-x-8 gap-y-3 px-1 pt-1 pb-4 pl-[240px] @max-[900px]/app:pl-1">
                     <label className="block text-sm text-ink3">Tokens a month<span className="num mt-1 flex h-9 w-[112px] items-center gap-1 rounded-lg border border-line2 bg-surface px-3 text-base text-ink focus-within:border-brand"><input value={b || ''} onChange={(e) => edit(() => setBudget({ ...budget, [id]: Number(e.target.value.replace(/\D/g, '')) || 0 }))} inputMode="numeric" aria-label={`Tokens a month for ${g.name}, in millions`} className="w-full min-w-0 bg-transparent font-medium outline-none" /><span className="text-ink3">M</span></span></label>
+                    <label className="block text-sm text-ink3">Requests a minute<input value={rpm[id] ?? RPM} onChange={(e) => edit(() => setRpm({ ...rpm, [id]: e.target.value.replace(/\D/g, '') }))} inputMode="numeric" aria-label={`Requests a minute for ${g.name}`} className="num mt-1 block h-9 w-[88px] rounded-lg border border-line2 bg-surface px-3 text-base font-medium text-ink outline-none focus:border-brand" /></label>
                     <div><p className="mb-1 text-sm text-ink3">At the budget</p><Segmented size="sm" label={`${g.name}: at the budget`} value={at[id] ?? AT_BUDGET[0]} onChange={(v) => edit(() => setAt({ ...at, [id]: v }))} options={AT_BUDGET.map((x) => ({ value: x, label: x }))} /></div>
-                    <p className={cx('num basis-full text-sm', days <= 5 ? 'font-medium text-ask' : 'text-ink3')}>{b <= g.tokens ? 'Already over. It would wait now.' : days <= 5 ? `Reaches it in about ${days} ${days === 1 ? 'day' : 'days'}.` : 'Enough for this month.'}</p>
+                    <p className={cx('num basis-full text-sm', days <= 5 ? 'font-medium text-ask' : 'text-ink3')}>{b <= g.tokens ? 'Already over. It would wait now.' : days <= 5 ? `Reaches it in about ${days} ${days === 1 ? 'day' : 'days'}.` : 'Enough for this month.'} <span className="font-normal text-ink3">€{cost} so far.</span></p>
                   </div>
                 </div></div>
               </li>
@@ -106,7 +112,7 @@ export function UsageBody() {
         {changed.length > 0 && (
           <div role="status" className="rise sticky bottom-4 z-10 mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-line2 bg-surface px-4 py-3 shadow-pop">
             {sent ? <><CircleCheck size={20} className="shrink-0 text-allow" /><span className="min-w-0 flex-1 font-medium">Sent to Anders Rehn</span><Button size="sm" onClick={() => setSent(false)}>Take it back</Button></>
-              : <><span className="min-w-0 flex-1 basis-56"><b className="font-medium">{changed.length === 1 ? '1 budget changed.' : `${changed.length} budgets changed.`}</b> <span className="text-ink2">Live when a second person signs.</span></span><Button size="sm" variant="primary" onClick={() => setSent(true)}>Send for review</Button><Button size="sm" onClick={() => { setBudget(Object.fromEntries(Object.keys(BUDGET).map((id) => [id, base(id)]))); setAt({}); }}>Undo</Button></>}
+              : <><span className="min-w-0 flex-1 basis-56"><b className="font-medium">{changed.length === 1 ? '1 budget changed.' : `${changed.length} budgets changed.`}</b> <span className="text-ink2">Live when a second person signs.</span></span><Button size="sm" variant="primary" onClick={() => setSent(true)}>Send for review</Button><Button size="sm" onClick={() => { setBudget(Object.fromEntries(Object.keys(BUDGET).map((id) => [id, base(id)]))); setAt({}); setRpm({}); }}>Undo</Button></>}
           </div>
         )}
       </Section>

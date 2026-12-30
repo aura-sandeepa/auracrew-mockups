@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   Bot, Check, CircleCheck, Copy, Cpu, EyeOff, Gauge, Hand, KeyRound, MessageSquareText, Plus, RefreshCw, ScanText, ShieldCheck, UserRoundCheck, Wrench, X,
@@ -27,7 +27,8 @@ const TOOL_CHECKS: GateCheck[] = [
   { id: 'may', name: 'May it use this tool?', icon: Wrench, stopped: 171, word: 'refused', kind: 'never', how: 'The tool has to be in the agent’s mandate.' },
   { id: 'rules', name: 'Does a guardrail stop it?', icon: ShieldCheck, stopped: 37, word: 'refused', kind: 'never', how: 'The bank’s guardrails run here, outside the agent.' },
   { id: 'limit', name: 'Is it within the limit?', icon: Gauge, stopped: 1136, word: 'held', kind: 'ask', how: 'Over the limit, it waits for a person. No answer means no.' },
-  { id: 'sign', name: 'Signed in for it', icon: KeyRound, stopped: 0, word: 'Password never shown', kind: 'info', how: 'The gateway signs in. The agent never sees a password.' },
+  { id: 'sign', name: 'Signed in for it', icon: KeyRound, stopped: 0, word: 'Password never shown', kind: 'info', how: 'The gateway signs in, as the system’s own account or as the person asking. The agent never sees a password.' },
+  { id: 'back', name: 'Is the answer safe?', icon: EyeOff, stopped: 9412, word: 'hidden', kind: 'info', how: 'Private data is hidden, passwords and keys are blocked, and an answer that is too long is cut.' },
 ];
 const v = 'Credit Memo, proven';
 const TOOL_CALLS: GateCall[] = [
@@ -35,10 +36,10 @@ const TOOL_CALLS: GateCall[] = [
     path: { who: `${v}, for Jonas Feld`, may: 'In its mandate, v14', rules: 'Screening passed at 09:19', limit: '€480,000 is over €250,000' },
     asked: [['Customer', '5590-217'], ['Amount', '€480,000'], ['Margin', '3.10%'], ['Term', '24 months']], next: 'Waiting for Elin Strand. Refused at 16:00 if nobody answers.', go: { label: 'Open in inbox', to: '/inbox?item=offer' } },
   { id: 'resubmit', agent: 'payment-repair', who: 'Payment Repair', what: 'Resubmit a payment', on: 'Payment 55-20466', at: '09:35:58', result: 'Allowed',
-    path: { who: 'Payment Repair, proven', may: 'In its mandate, v9', rules: 'Paid this country before', limit: '€2,140 is under €10,000', sign: 'As svc-payments' },
+    path: { who: 'Payment Repair, proven', may: 'In its mandate, v9', rules: 'Paid this country before', limit: '€2,140 is under €10,000', sign: 'As svc-payments', back: 'Nothing to hide' },
     asked: [['Payment', '55-20466'], ['Amount', '€2,140'], ['Changed', 'BIC code'], ['Country', 'Denmark']], next: 'Done in 0.8 seconds. A second try is ignored.' },
   { id: 'list', agent: 'aml-triage', who: 'AML Triage', what: 'List transactions', on: 'Customer 7741-220', at: '09:35:41', result: 'Allowed',
-    path: { who: 'AML Triage, proven', may: 'In its mandate, v31', rules: 'No guardrail applies', limit: 'Reads have no limit', sign: 'As svc-aml-read' },
+    path: { who: 'AML Triage, proven', may: 'In its mandate, v31', rules: 'No guardrail applies', limit: 'Reads have no limit', sign: 'As svc-aml-read', back: '412 account numbers hidden' },
     asked: [['Customer', '7741-220'], ['Period', '90 days'], ['Rows', '412']], next: 'Done in 1.2 seconds. Account numbers were hidden from the model.' },
   { id: 'key', who: 'Treasury add-in', what: 'Read account turnover', on: 'Customer 5512-008', at: '09:02:17', result: 'Refused', stop: 'who',
     path: { who: 'Its key ran out on 15 December' }, asked: [['Customer', '5512-008'], ['Key', 'ac_live_41c0…']], next: 'Nothing was read. Anders Rehn was told to renew the key.', go: { label: 'Open apps and keys', to: '/tool-gateway/apps' } },
@@ -352,13 +353,51 @@ function AskInline({ onClose, onSend }: { onClose: () => void; onSend: () => voi
   );
 }
 
+const RULES0 = { zdr: 'on', log: 'text', tries: '2', wait: '30', cache: 'off', start: '5' };
+type RuleKey = keyof typeof RULES0;
+const CACHE: Record<string, string> = { off: 'Every request goes to a model.', same: 'The same request is answered from memory for an hour. Saved 4% last month.', like: 'A similar request is answered from memory. Saves about 11%. Never for decisions.' };
+
+/** Applies to every request, from every agent and app. One row, one control, and what it does right now. */
+function LlmRules() {
+  const [r, setR] = useState(RULES0), [sent, setSent] = useState(false);
+  const set = (k: RuleKey, x: string) => { setSent(false); setR({ ...r, [k]: x }); };
+  const changes = (Object.keys(RULES0) as RuleKey[]).filter((k) => r[k] !== RULES0[k]).length;
+  const seg = (k: RuleKey, label: string, options: [string, string][]) => <Segmented size="sm" label={label} value={r[k]} onChange={(x) => set(k, x)} options={options.map(([value, l]) => ({ value, label: l }))} />;
+  const count = (k: RuleKey, label: string) => <label className="flex items-center gap-2 text-sm text-ink3">{label}<input value={r[k]} onChange={(e) => set(k, e.target.value.replace(/\D/g, ''))} inputMode="numeric" className="num h-8 w-14 rounded-lg border border-line2 bg-surface px-2 text-right text-base font-medium text-ink outline-none focus:border-brand" /></label>;
+  const rows: [name: string, does: string, warn: boolean, control: ReactNode, key: RuleKey[]][] = [
+    ['Providers keep nothing', r.zdr === 'on' ? 'No request is stored by a provider or used to train a model.' : 'A provider may keep requests for 30 days.', r.zdr !== 'on', <Toggle on={r.zdr === 'on'} onChange={(x) => set('zdr', x ? 'on' : 'off')} label="Providers keep nothing" />, ['zdr']],
+    ['What the log keeps', r.log === 'text' ? 'The full text for 7 years, private data hidden.' : 'Size, time and cost only. Nobody can read a request later.', false, seg('log', 'What the log keeps', [['text', 'The text'], ['facts', 'Size, time and cost']]), ['log']],
+    ['If a model fails', `Tries ${r.tries || 0} more ${r.tries === '1' ? 'time' : 'times'}, waits at most ${r.wait || 0} seconds, then the backup answers.`, false, <span className="flex flex-wrap gap-x-4 gap-y-2">{count('tries', 'Tries')}{count('wait', 'Seconds')}</span>, ['tries', 'wait']],
+    ['Reuse an answer', CACHE[r.cache], false, seg('cache', 'Reuse an answer', [['off', 'Never'], ['same', 'Same request'], ['like', 'Similar request']]), ['cache']],
+    ['A new first choice starts on', r.start === '100' ? 'All the work moves at once, with nothing to compare.' : `${r.start}% of the work for a week. The rest follows if its score holds.`, r.start === '100', seg('start', 'A new first choice starts on', [['5', '5%'], ['25', '25%'], ['100', 'All of it']]), ['start']],
+  ];
+  return (
+    <div className="max-w-[880px]">
+      <ul className="rounded-xl border border-line bg-card">
+        {rows.map(([name, does, warn, control, keys], i) => (
+          <li key={name} className={cx('flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4', i > 0 && 'border-t border-line')}>
+            <div className="min-w-0 flex-1 basis-72"><p className="flex flex-wrap items-center gap-2 font-semibold">{name}{keys.some((k) => r[k] !== RULES0[k]) && <Badge tone="brand">Changed</Badge>}</p><p className={cx('text-sm', warn ? 'font-medium text-ask' : 'text-ink3')}>{does}</p></div>
+            {control}
+          </li>
+        ))}
+      </ul>
+      {changes > 0 ? (
+        <div role="status" className="rise sticky bottom-4 z-10 mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-line2 bg-surface px-4 py-3 shadow-pop">
+          {sent ? <><CircleCheck size={20} className="shrink-0 text-allow" /><span className="min-w-0 flex-1 font-medium">Sent to Anders Rehn</span><Button size="sm" onClick={() => setSent(false)}>Take it back</Button></>
+            : <><span className="min-w-0 flex-1 basis-56"><b className="font-medium">{changes === 1 ? '1 change.' : `${changes} changes.`}</b> <span className="text-ink2">Live when a second person signs.</span></span><Button size="sm" variant="primary" onClick={() => setSent(true)}>Send for review</Button><Button size="sm" onClick={() => setR(RULES0)}>Undo</Button></>}
+        </div>
+      ) : <p className="mt-3 text-sm text-ink3">Applies to every request, from every agent and app.</p>}
+    </div>
+  );
+}
+
 export function LlmGateway() {
   const { tab = 'models' } = useParams();
   const navigate = useNavigate();
   return (
-    <Page title="LLM gateway" sub="Which models agents may use, and their budgets." actions={<GatewaySwitch at="llm" />}
-      tabs={<Tabs value={tab} onChange={(t) => navigate(`/llm-gateway/${t}`)} items={[{ id: 'models', label: 'Models' }, { id: 'budgets', label: 'Budgets' }, { id: 'calls', label: 'Calls' }, { id: 'apps', label: 'Apps and keys' }]} />}>
-      {tab === 'models' ? <Models /> : tab === 'budgets' ? <UsageBody /> : tab === 'apps' ? <Apps /> : <GateCalls checks={LLM_CHECKS} calls={LLM_CALLS} from={['241,380', 'requests']} to={['241,314', 'answered']} renderGo={(g) => <LinkButton to={g.to} variant="primary">{g.label}</LinkButton>} />}
+    <Page title="LLM gateway" sub="Which models agents may use, their budgets and the rules." actions={<GatewaySwitch at="llm" />}
+      tabs={<Tabs value={tab} onChange={(t) => navigate(`/llm-gateway/${t}`)} items={[{ id: 'models', label: 'Models' }, { id: 'budgets', label: 'Budgets' }, { id: 'rules', label: 'Rules' }, { id: 'calls', label: 'Calls' }, { id: 'apps', label: 'Apps and keys' }]} />}>
+      {tab === 'models' ? <Models /> : tab === 'budgets' ? <UsageBody /> : tab === 'rules' ? <LlmRules /> : tab === 'apps' ? <Apps /> : <GateCalls checks={LLM_CHECKS} calls={LLM_CALLS} from={['241,380', 'requests']} to={['241,314', 'answered']} renderGo={(g) => <LinkButton to={g.to} variant="primary">{g.label}</LinkButton>} />}
     </Page>
   );
 }

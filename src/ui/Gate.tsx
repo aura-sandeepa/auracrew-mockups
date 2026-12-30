@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowRight, Check, Flag, Hand, X, type LucideIcon } from 'lucide-react';
+import { ArrowRight, Check, Download, Flag, Hand, X, type LucideIcon } from 'lucide-react';
 import { agentById } from '../data';
 import { Badge, Button, cx, Panel, useReveal, type Tone } from './kit';
 import { Seal } from './Seal';
@@ -91,11 +91,12 @@ export function GateCalls({ checks, calls, from, to, renderGo }: { checks: GateC
   const chosen = checks.find((c) => c.id === check);
   const rows = calls.filter((c) => !check || c.stop === check);
   const pickCheck = (id: string | null) => setParams(id ? { check: id } : {});
+  const [sent, setSent] = useState(false);
   return (
     <>
       <div ref={top} className="mb-3 flex min-h-9 scroll-mt-4 flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl leading-6 font-semibold">{call ? <>{call.who}: {call.what.charAt(0).toLowerCase() + call.what.slice(1)}, {call.on}</> : 'Every call, the same checks'}</h2>
-        {call ? <Button size="sm" onClick={() => setPicked(null)}>Back to all calls</Button> : <span className="text-sm text-ink3">Last 30 days</span>}
+        {call ? <Button size="sm" onClick={() => setPicked(null)}>Back to all calls</Button> : <span className="flex items-center gap-3"><span className="text-sm text-ink3">Last 30 days</span><Button size="sm" icon={sent ? Check : Download} onClick={() => setSent(true)}>{sent ? 'Sent to your log store' : 'Export'}</Button></span>}
       </div>
       <Gate checks={checks} from={call ? ['1 call', call.at] : from} to={call ? [call.result === 'Allowed' || call.result === 'Flagged' ? 'Done' : 'Not sent', call.result === 'Allowed' || call.result === 'Flagged' ? 'It went through' : 'Nothing has happened'] : to} sel={check} onSel={pickCheck} call={call} />
       <div className={cx('mt-8 grid gap-10 @max-[1000px]/app:grid-cols-1', (call || chosen) && 'grid-cols-[minmax(0,1fr)_360px]')}>

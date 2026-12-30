@@ -101,7 +101,7 @@ export function AddOwn({ start, onClose }: { start: OwnKind; onClose: () => void
         {state === 'found' ? <>
           <p className="mt-1 text-ink3">Take only what you need.</p>
           <ul className="mt-4 border-t border-line">{f.tools.map(([n, does, effect]) => { const on = picked.includes(n); return <li key={n} className="border-b border-line"><button type="button" role="checkbox" aria-checked={on} onClick={() => setPicked(on ? picked.filter((x) => x !== n) : [...picked, n])} className="flex w-full items-center gap-3 py-2.5 text-left"><Checkbox on={on} label={on ? 'On' : 'Off'} /><span className="min-w-0 flex-1"><span className="block font-medium">{n}</span><span className="block text-sm text-ink3">{does}</span></span>{effect !== 'Reads' && <Badge tone={effect === 'Moves money' ? 'never' : 'neutral'}>{effect}</Badge>}</button></li>; })}</ul>
-          <p className="mt-3 text-sm text-ink3">Same checks as any other tool.</p>
+          <p className="mt-3 text-sm text-ink3">Kept as they are now. A later change waits for you.</p>
           <div className="mt-5 flex gap-2"><Button variant="primary" className="flex-1" disabled={!picked.length} onClick={() => { addOwn(kind, name, picked); onClose(); }}>{picked.length === 1 ? 'Add 1 tool' : `Add ${picked.length} tools`}</Button><Button onClick={() => setState('ask')}>Back</Button></div>
         </> : <>
           <div className="mt-4"><Segmented size="sm" label="What is it?" value={kind} onChange={swap} options={[{ value: 'mcp', label: 'MCP server' }, { value: 'api', label: 'API' }]} /></div>
