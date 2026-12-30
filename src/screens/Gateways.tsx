@@ -6,7 +6,8 @@ import {
 import { addProvider, bringsOf, keyOf, makerOf, PROVIDERS, useModels, type Model, type OwnKind, type Provider } from '../catalog';
 import { AGENTS, APPS, agentById } from '../data';
 import { ToolCatalog } from '../ui/Catalog';
-import { AppTile, Badge, Button, Checkbox, cx, LinkButton, Page, Panel, SearchField, Section, Segmented, Tabs, Toggle, useReveal, useToggle, type Tone } from '../ui/kit';
+import { AppTile, Badge, Button, Checkbox, cx, LinkButton, Need, Needs, Page, Panel, Person, ReviewBar, SearchField, Section, Segmented, TabPanes, Tabs, Toggle, useReveal, useToggle, type Tone } from '../ui/kit';
+import { forgetLast, settle, useNeeds } from '../ui/needs';
 import { GateCalls, type GateCall, type GateCheck } from '../ui/Gate';
 import { Seal } from '../ui/Seal';
 import { useScreenState } from '../ui/states';
@@ -103,6 +104,7 @@ function ToolList({ draft, setDraft }: { draft: Draft; setDraft: (d: Draft) => v
   const [tint, Icon] = TRY[result];
   const input = 'num mt-1 flex h-9 items-center gap-1 rounded-lg border border-line2 bg-surface px-3 text-base text-ink focus-within:border-brand';
   return (
+    <>
     <div className="grid grid-cols-[minmax(0,1fr)_380px] gap-10 @max-[1180px]/app:grid-cols-1">
       <div>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><Segmented size="sm" label="Kind" value={kind} onChange={setKind} options={[{ value: 'all', label: 'All' }, { value: 'Moves money', label: 'Moves money' }, { value: 'Changes data', label: 'Changes data' }, { value: 'Reads', label: 'Reads' }]} /><SearchField placeholder="Search tools" value={q} onChange={setQ} className="w-52" /></div>
@@ -138,15 +140,17 @@ function ToolList({ draft, setDraft }: { draft: Draft; setDraft: (d: Draft) => v
           <p aria-live="polite" className="num mt-3 min-h-[42px]">{result && <span className={cx('flex items-center gap-1.5 font-semibold', tint)}><Icon size={16} />{result}</span>}<span className="block text-sm text-ink2">{why}</span></p>
           {t.most === 'limit' && t.used.includes(caller) && <p className="num text-sm text-ink3">{eur(t.spent ?? 0)} of {eur(t.day ?? 0)} used today</p>}
         </div>
-        {sent ? <div role="status" className="mt-5 flex items-center gap-3"><CircleCheck size={20} className="shrink-0 text-allow" /><span className="min-w-0 flex-1"><span className="block font-medium">Sent to Anders Rehn</span></span><Button size="sm" onClick={() => setDraft({ tools, sent: false })}>Take it back</Button></div>
-          : <div className="mt-5 flex gap-2"><Button variant="primary" className="flex-1" disabled={!changes} onClick={() => setDraft({ tools, sent: true })}>{changes > 1 ? `Send ${changes} changes for review` : changes ? 'Send for review' : 'Nothing changed yet'}</Button>{changes > 0 && <Button onClick={() => setDraft({ tools: GATE_TOOLS, sent: false })}>Undo</Button>}</div>}
       </Panel>
     </div>
+    <ReviewBar changes={changes} sent={sent} onSend={() => setDraft({ tools, sent: true })} onBack={() => setDraft({ tools, sent: false })} onUndo={() => setDraft({ tools: GATE_TOOLS, sent: false })} />
+    </>
   );
 }
 
+const TOOL_TABS = ['connections', 'catalog', 'tools', 'calls', 'apps'];
 export function ToolGateway() {
-  const { tab = 'connections' } = useParams();
+  const { tab: asked = 'connections' } = useParams(), tab = TOOL_TABS.includes(asked) ? asked : 'connections';
+  const waiting = useNeeds().count('tool');
   const connect = useSearchParams()[0].get('connect') ?? undefined, add = (useSearchParams()[0].get('add') as OwnKind | null) ?? undefined;
   const navigate = useNavigate();
   const [draft, setDraft] = useState<Draft>({ tools: GATE_TOOLS, sent: false });
@@ -154,8 +158,14 @@ export function ToolGateway() {
   if (tab === 'connections' && state === 'empty') return <ConnectionsEmpty />;
   return (
     <Page title="Tool gateway" sub="Your systems, and what agents may do in them." actions={<GatewaySwitch at="tool" />}
-      tabs={<Tabs value={tab} onChange={(t) => navigate(`/tool-gateway/${t}`)} items={[{ id: 'connections', label: 'Connections' }, { id: 'catalog', label: 'All tools' }, { id: 'tools', label: 'Limits' }, { id: 'calls', label: 'Calls' }, { id: 'apps', label: 'Apps and keys' }]} />}>
-      {tab === 'connections' ? <ConnectionsBody add={add} /> : tab === 'catalog' ? <ToolCatalog connect={connect} add={add} /> : tab === 'tools' ? <ToolList draft={draft} setDraft={setDraft} /> : tab === 'apps' ? <Apps /> : <GateCalls checks={TOOL_CHECKS} calls={TOOL_CALLS} from={['139,015', 'calls tried']} to={['137,665', 'went straight through']} renderGo={(g) => <LinkButton to={g.to} variant="primary">{g.label}</LinkButton>} />}
+      tabs={<Tabs value={tab} onChange={(t) => { forgetLast(); navigate(`/tool-gateway/${t}`); }} items={[{ id: 'connections', label: 'Connections', alert: waiting }, { id: 'catalog', label: 'All tools' }, { id: 'tools', label: 'Limits' }, { id: 'calls', label: 'Calls' }, { id: 'apps', label: 'Apps and keys' }]} />}>
+      <TabPanes value={tab} panes={{
+        connections: <ConnectionsBody add={add} />,
+        catalog: <ToolCatalog connect={connect} add={add} />,
+        tools: <ToolList draft={draft} setDraft={setDraft} />,
+        calls: <GateCalls checks={TOOL_CHECKS} calls={TOOL_CALLS} from={['139,015', 'calls tried']} to={['137,665', 'went straight through']} renderGo={(g) => <LinkButton to={g.to} variant="primary">{g.label}</LinkButton>} />,
+        apps: <Apps />,
+      }} />
     </Page>
   );
 }
@@ -231,6 +241,7 @@ function TryRequest({ routes, models }: { routes: [string, string][]; models: Mo
 
 function Models() {
   const [said, setSaid] = useState<Partial<Record<string, 'on' | 'asked' | 'refused'>>>({});
+  const needs = useNeeds();
   const [show, setShow] = useState<Shown>('all');
   const from = useSearchParams()[0].get('connect'), want = useSearchParams()[0].get('add') ?? undefined;
   const [ask, setAsk] = useState(want);
@@ -238,16 +249,30 @@ function Models() {
   const { models: MODELS, providers } = useModels();
   const eu = useToggle(true);
   const [routes, setRoutes] = useState(ROUTES), [sent, setSent] = useState(false);
-  const stateOf = (m: Model) => (eu.on && m.where === 'Outside the EU' ? 'blocked' : said[keyOf(m)] ?? m.state);
+  const glm = MODELS.find((m) => m.name === 'GLM-5.3')!, answer = needs.how('llm:glm') as 'on' | 'refused' | undefined;
+  const stateOf = (m: Model) => (eu.on && m.where === 'Outside the EU' ? 'blocked' : (m === glm ? answer : undefined) ?? said[keyOf(m)] ?? m.state);
   const group = (m: Model): Shown => { const s = stateOf(m); return s === 'on' ? 'on' : s === 'blocked' || s === 'refused' ? 'blocked' : 'add'; };
   const n = (g: Shown) => MODELS.filter((m) => g === 'all' || group(m) === g).length;
-  const live = MODELS.filter((m) => stateOf(m) === 'on'), approved = [...new Set(live.map((m) => m.name))], glm = MODELS.find((m) => m.name === 'GLM-5.3')!;
+  const live = MODELS.filter((m) => stateOf(m) === 'on'), approved = [...new Set(live.map((m) => m.name))];
   const say = (m: Model, x: 'on' | 'asked' | 'refused') => setSaid({ ...said, [keyOf(m)]: x });
   const uses = (m: Model) => AGENTS.filter((x) => m.from === 'bedrock' && x.model === m.name && x.status !== 'draft');
   const joining = PROVIDERS.find((p) => p.id === join);
   const moved = routes.filter((r, i) => r[0] !== ROUTES[i][0] || r[1] !== ROUTES[i][1]).length;
   return (
     <>
+      <Needs at="llm" className="mb-10">
+        {needs.waits('llm:glm') && stateOf(glm) === 'asked' && (
+          <Need mark={<AppTile of={makerOf(glm.maker)} size={36} />} title="Financial Crime asks to use GLM-5.3" note="On your own servers"
+            sub={<ul className="flex flex-wrap gap-x-5 gap-y-0.5">{['Runs in Oslo', 'Keeps nothing', '91% on your test set'].map((x) => <li key={x} className="flex items-center gap-1.5"><Check size={14} className="text-allow" />{x}</li>)}<li className="flex items-center gap-1.5"><X size={14} className="text-never" />No outside audit yet</li></ul>}>
+            <Button size="sm" variant="primary" onClick={() => settle('llm:glm', 'on', 'GLM-5.3 is approved for internal data.')}>Approve for internal data</Button><Button size="sm" onClick={() => settle('llm:glm', 'refused', 'GLM-5.3 is refused. Financial Crime was told.')}>Refuse</Button>
+          </Need>
+        )}
+        {needs.waits('llm:budget') && (
+          <Need mark={<Person name="Nils Aker" size={36} />} title="Nils Aker asks for 200M tokens a month" note="AML Triage is at 148M of 170M" sub="Alerts rose 31% after the new monitoring rules.">
+            <Button size="sm" variant="primary" onClick={() => settle('llm:budget', 'raised', 'AML Triage has 200M tokens a month.')}>Raise the budget</Button><Button size="sm" onClick={() => settle('llm:budget', 'kept', 'AML Triage keeps 170M. Nils Aker was told.')}>Keep 170M</Button>
+          </Need>
+        )}
+      </Needs>
       <Section title="Where your models come from" className="mb-10">
         <ul className="grid grid-cols-4 gap-3 @max-[1180px]/app:grid-cols-2 @max-[720px]/app:grid-cols-1">{PROVIDERS.map((p) => {
           const where = p.since ?? providers[p.id], count = MODELS.filter((m) => m.from === p.id).length;
@@ -269,10 +294,7 @@ function Models() {
                 </div>
               ))}
             </div>
-            {moved > 0 ? <div role="status" className="rise mt-3 flex flex-wrap items-center gap-3 rounded-xl bg-askwash px-4 py-3">
-              {sent ? <><CircleCheck size={20} className="shrink-0 text-allow" /><span className="min-w-0 flex-1 font-medium">Sent to Anders Rehn</span><Button size="sm" onClick={() => setSent(false)}>Take it back</Button></>
-                : <><span className="min-w-0 flex-1 basis-56"><b className="font-medium">Every agent doing this work changes model.</b> <span className="text-ink2">Tested on past tasks first.</span></span><Button size="sm" variant="primary" onClick={() => setSent(true)}>Send for review</Button><Button size="sm" onClick={() => setRoutes(ROUTES)}>Undo</Button></>}
-            </div> : <p className="mt-3 text-sm text-ink3">Agents name the kind of work, never a model.</p>}
+            <p className={cx('mt-3 text-sm', moved > 0 ? 'font-medium text-ask' : 'text-ink3')}>{moved > 0 ? 'Every agent doing this work changes model.' : 'Agents name the kind of work, never a model.'}</p>
           </div>
           <TryRequest routes={routes} models={live} />
         </div>
@@ -283,12 +305,6 @@ function Models() {
         <Segmented size="sm" label="Show" value={show} onChange={setShow} options={([['all', 'All'], ['on', 'Approved'], ['add', 'You can add'], ['blocked', 'Blocked']] as const).map(([v, l]) => ({ value: v, label: <>{l}<span className="num text-ink2">{n(v)}</span></> }))} />
         <span className="flex items-center gap-3"><span className="font-medium">Keep customer data in the EU and EEA</span><Toggle {...eu} label="Keep customer data in the EU and EEA" /></span>
       </div>
-      {stateOf(glm) === 'asked' && !said[keyOf(glm)] && (
-        <div className="mb-5 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-8 gap-y-4 rounded-xl bg-askwash px-5 py-4 @max-[900px]/app:grid-cols-1">
-          <div><p className="font-medium">Financial Crime asks to use GLM-5.3 on your own servers</p><ul className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-ink2">{['Runs in Oslo', 'Keeps nothing', 'Scored 91% on your test set'].map((x) => <li key={x} className="flex items-center gap-1.5"><Check size={16} className="text-allow" />{x}</li>)}<li className="flex items-center gap-1.5"><X size={16} className="text-never" />No outside audit yet</li></ul></div>
-          <div className="flex flex-wrap gap-2"><Button variant="primary" onClick={() => say(glm, 'on')}>Approve for internal data</Button><Button onClick={() => say(glm, 'refused')}>Refuse</Button></div>
-        </div>
-      )}
       <ul className="border-b border-line">
         {MODELS.filter((m) => show === 'all' || group(m) === show).map((m) => {
           const s = stateOf(m), by = uses(m), asking = ask === keyOf(m) && s === 'ready';
@@ -306,6 +322,7 @@ function Models() {
         {!n(show) && <li className="border-t border-line py-8 text-center text-ink3">Nothing here.</li>}
       </ul>
       {eu.on && <p className="mt-3 text-sm text-ink3">Blocked models run outside the EU.</p>}
+      <ReviewBar changes={moved} label={moved === 1 ? '1 kind of work changes model.' : `${moved} kinds of work change model.`} note="Tested on past tasks first." sent={sent} onSend={() => setSent(true)} onBack={() => setSent(false)} onUndo={() => setRoutes(ROUTES)} />
     </>
   );
 }
@@ -381,23 +398,27 @@ function LlmRules() {
           </li>
         ))}
       </ul>
-      {changes > 0 ? (
-        <div role="status" className="rise sticky bottom-4 z-10 mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-line2 bg-surface px-4 py-3 shadow-pop">
-          {sent ? <><CircleCheck size={20} className="shrink-0 text-allow" /><span className="min-w-0 flex-1 font-medium">Sent to Anders Rehn</span><Button size="sm" onClick={() => setSent(false)}>Take it back</Button></>
-            : <><span className="min-w-0 flex-1 basis-56"><b className="font-medium">{changes === 1 ? '1 change.' : `${changes} changes.`}</b> <span className="text-ink2">Live when a second person signs.</span></span><Button size="sm" variant="primary" onClick={() => setSent(true)}>Send for review</Button><Button size="sm" onClick={() => setR(RULES0)}>Undo</Button></>}
-        </div>
-      ) : <p className="mt-3 text-sm text-ink3">Applies to every request, from every agent and app.</p>}
+      {!changes && <p className="mt-3 text-sm text-ink3">Applies to every request, from every agent and app.</p>}
+      <ReviewBar changes={changes} sent={sent} onSend={() => setSent(true)} onBack={() => setSent(false)} onUndo={() => setR(RULES0)} />
     </div>
   );
 }
 
+const LLM_TABS = ['models', 'budgets', 'rules', 'calls', 'apps'];
 export function LlmGateway() {
-  const { tab = 'models' } = useParams();
+  const { tab: asked = 'models' } = useParams(), tab = LLM_TABS.includes(asked) ? asked : 'models';
   const navigate = useNavigate();
+  const waiting = useNeeds().count('llm');
   return (
     <Page title="LLM gateway" sub="Which models agents may use, their budgets and the rules." actions={<GatewaySwitch at="llm" />}
-      tabs={<Tabs value={tab} onChange={(t) => navigate(`/llm-gateway/${t}`)} items={[{ id: 'models', label: 'Models' }, { id: 'budgets', label: 'Budgets' }, { id: 'rules', label: 'Rules' }, { id: 'calls', label: 'Calls' }, { id: 'apps', label: 'Apps and keys' }]} />}>
-      {tab === 'models' ? <Models /> : tab === 'budgets' ? <UsageBody /> : tab === 'rules' ? <LlmRules /> : tab === 'apps' ? <Apps /> : <GateCalls checks={LLM_CHECKS} calls={LLM_CALLS} from={['241,380', 'requests']} to={['241,314', 'answered']} renderGo={(g) => <LinkButton to={g.to} variant="primary">{g.label}</LinkButton>} />}
+      tabs={<Tabs value={tab} onChange={(t) => { forgetLast(); navigate(`/llm-gateway/${t}`); }} items={[{ id: 'models', label: 'Models', alert: waiting }, { id: 'budgets', label: 'Budgets' }, { id: 'rules', label: 'Rules' }, { id: 'calls', label: 'Calls' }, { id: 'apps', label: 'Apps and keys' }]} />}>
+      <TabPanes value={tab} panes={{
+        models: <Models />,
+        budgets: <UsageBody />,
+        rules: <LlmRules />,
+        calls: <GateCalls checks={LLM_CHECKS} calls={LLM_CALLS} from={['241,380', 'requests']} to={['241,314', 'answered']} renderGo={(g) => <LinkButton to={g.to} variant="primary">{g.label}</LinkButton>} />,
+        apps: <Apps />,
+      }} />
     </Page>
   );
 }

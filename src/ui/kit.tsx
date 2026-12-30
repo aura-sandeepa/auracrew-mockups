@@ -1,9 +1,10 @@
-import { useRef, useState, type ButtonHTMLAttributes, type ReactNode, type Ref } from 'react';
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode, type Ref } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, ChevronRight, Search, type LucideIcon } from 'lucide-react';
+import { Check, ChevronRight, CircleCheck, Search, type LucideIcon } from 'lucide-react';
 import { agentById, type Agent } from '../data';
 import { LOGOS } from '../logos';
 import { Seal } from './Seal';
+import { forgetLast, undoLast, useNeeds, type Gateway } from './needs';
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
@@ -98,7 +99,7 @@ export function Segmented<T extends string>({ options, value, onChange, label, s
   );
 }
 
-export function Tabs({ items, value, onChange }: { items: { id: string; label: string; count?: number }[]; value: string; onChange: (id: string) => void }) {
+export function Tabs({ items, value, onChange }: { items: { id: string; label: string; count?: number; /** How many things wait for you here. */ alert?: number }[]; value: string; onChange: (id: string) => void }) {
   return (
     <div role="tablist" className="scroll flex gap-5 [scrollbar-width:none]">
       {items.map((t) => (
@@ -106,6 +107,7 @@ export function Tabs({ items, value, onChange }: { items: { id: string; label: s
           className={cx('relative h-10 shrink-0 font-medium whitespace-nowrap transition-colors', t.id === value ? 'text-ink' : 'text-ink3 hover:text-ink')}>
           {t.label}
           {t.count !== undefined && <span className="num ml-1.5 text-xs text-ink3">{t.count}</span>}
+          {!!t.alert && <span title={`${t.alert} need attention`} className="num ml-1.5 inline-block rounded-md bg-askwash px-1.5 text-xs leading-[18px] font-semibold text-ask">{t.alert}</span>}
           {t.id === value && <span className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-brand" />}
         </button>
       ))}
@@ -257,6 +259,50 @@ export function Section({ title, action, children, className }: { title: string;
       {children}
     </section>
   );
+}
+
+/** A tab stays as you left it: once opened it is kept and only hidden, so changes you have not sent are still there when you come back. */
+export function TabPanes({ value, panes }: { value: string; panes: Record<string, ReactNode> }) {
+  const [seen, setSeen] = useState([value]);
+  if (!seen.includes(value)) setSeen([...seen, value]);
+  return <>{Object.entries(panes).map(([id, pane]) => (id === value || seen.includes(id)) && <div key={id} role="tabpanel" hidden={id !== value}>{pane}</div>)}</>;
+}
+
+/** One way to save, on every screen: changes collect here and go to a second person. */
+export function ReviewBar({ changes, label, note = 'Live when a second person signs.', sent, onSend, onBack, onUndo }: { changes: number; label?: string; note?: string; sent: boolean; onSend: () => void; onBack: () => void; onUndo: () => void }) {
+  if (!changes) return null;
+  return (
+    <div role="status" className="rise sticky bottom-4 z-10 mt-6 flex flex-wrap items-center gap-3 rounded-xl border border-line2 bg-surface px-4 py-3 shadow-pop">
+      {sent ? <><CircleCheck size={20} className="shrink-0 text-allow" /><span className="min-w-0 flex-1 font-medium">Sent to Anders Rehn</span><Button size="sm" onClick={onBack}>Take it back</Button></>
+        : <><span className="min-w-0 flex-1 basis-56"><b className="font-medium">{label ?? (changes === 1 ? '1 change.' : `${changes} changes.`)}</b> <span className="text-ink2">{note}</span></span><Button size="sm" variant="primary" onClick={onSend}>Send for review</Button><Button size="sm" onClick={onUndo}>Undo</Button></>}
+    </div>
+  );
+}
+
+/** What waits for you in a gateway, at the top of its first tab. One row each, answered in place. */
+export function Needs({ at, children, className }: { at: Gateway; children: ReactNode; className?: string }) {
+  useEffect(() => forgetLast, []);
+  const rows = (Array.isArray(children) ? children : [children]).some(Boolean), last = useNeeds().last(at);
+  if (!rows && !last) return null;
+  return (
+    <Section title={rows ? 'Needs attention' : 'Nothing needs you'} className={className}>
+      <ul className="overflow-hidden rounded-xl border border-line2 bg-card [&>li+li]:border-t [&>li+li]:border-line">{children}<Settled at={at} /></ul>
+    </Section>
+  );
+}
+export function Need({ mark, title, note, sub, children }: { mark: ReactNode; title: ReactNode; note?: ReactNode; sub: ReactNode; children: ReactNode }) {
+  return (
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4">
+      {mark}
+      <div className="min-w-0 flex-1 basis-64"><p><span className="font-semibold">{title}</span>{note && <> <span className="ml-1 font-medium text-ask @max-[720px]/app:ml-0 @max-[720px]/app:block">{note}</span></>}</p><div className="text-ink2">{sub}</div></div>
+      <div className="flex flex-wrap gap-2">{children}</div>
+    </li>
+  );
+}
+/** The last answer, said back where the row was, with a way to take it back. */
+export function Settled({ at }: { at: Gateway }) {
+  const last = useNeeds().last(at);
+  return last ? <li role="status" className="rise flex flex-wrap items-center gap-3 px-4 py-3"><CircleCheck size={18} className="shrink-0 text-allow" /><span className="min-w-0 flex-1 text-ink2">{last.text}</span>{last.undo && <Button size="sm" variant="ghost" onClick={undoLast}>Undo</Button>}</li> : null;
 }
 
 export function Panel({ children, className, ref }: { children: ReactNode; className?: string; ref?: Ref<HTMLDivElement> }) {

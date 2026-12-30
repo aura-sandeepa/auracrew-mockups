@@ -10,11 +10,12 @@ import { OverlayContext } from './Catalog';
 import { cx, Person } from './kit';
 import { Seal } from './Seal';
 import { useScreenState } from './states';
+import { useNeeds, type Gateway } from './needs';
 
 /** True when a screen is drawn inside a board frame rather than as the prototype. */
 export const BoardContext = createContext(false);
 
-interface Item { name: string; to: string; icon: LucideIcon; count?: boolean; /** Other addresses that belong to this item. */ also?: string[] }
+interface Item { name: string; to: string; icon: LucideIcon; count?: boolean; /** A gateway shows a dot while something in it waits. */ gate?: Gateway; /** Other addresses that belong to this item. */ also?: string[] }
 const WORK: Item[] = [
   { name: 'Home', to: '/home', icon: House },
   { name: 'Inbox', to: '/inbox', icon: Inbox, count: true },
@@ -29,9 +30,9 @@ const CREW: Item[] = [
 ];
 // Every call to a model, a system or another agent goes through one of these. Connections live in the Tool gateway.
 const GATEWAYS: Item[] = [
-  { name: 'LLM gateway', to: '/llm-gateway', icon: Cpu },
-  { name: 'Tool gateway', to: '/tool-gateway', icon: Plug, also: ['/connections'] },
-  { name: 'Agent gateway', to: '/agent-gateway', icon: Waypoints },
+  { name: 'LLM gateway', to: '/llm-gateway', icon: Cpu, gate: 'llm' },
+  { name: 'Tool gateway', to: '/tool-gateway', icon: Plug, gate: 'tool', also: ['/connections'] },
+  { name: 'Agent gateway', to: '/agent-gateway', icon: Waypoints, gate: 'agent' },
 ];
 const CONTROL: Item[] = [
   { name: 'Governance', to: '/governance', icon: Scale },
@@ -64,14 +65,16 @@ function useWaiting() {
 function Group({ name, items }: { name?: string; items: Item[] }) {
   const waiting = useWaiting();
   const { pathname } = useLocation();
+  const needs = useNeeds(), empty = useScreenState().state === 'empty';
   return (
     <div className="mt-4 first:mt-0">
       {name && <div className={groupName}>{name}</div>}
-      {items.map(({ name: n, to, icon: Icon, count, also }) => (
+      {items.map(({ name: n, to, icon: Icon, count, gate, also }) => (
         <NavLink key={to} to={to} title={n} className={({ isActive }) => cx(row, isActive || also?.some((p) => pathname.startsWith(p)) ? 'bg-brandwash font-semibold text-brandink' : quiet)}>
           <Icon size={16} className="shrink-0" />
           <span className={HIDE}>{n}</span>
           {count && waiting > 0 && <span className={cx('num ml-auto rounded-md bg-brand px-1.5 text-xs leading-[18px] font-semibold text-white', HIDE)}>{waiting}</span>}
+          {gate && !empty && needs.count(gate) > 0 && <span title={`${needs.count(gate)} need attention`} className={cx('num ml-auto rounded-md bg-askwash px-1.5 text-xs leading-[18px] font-semibold text-ask', HIDE)}>{needs.count(gate)}</span>}
         </NavLink>
       ))}
     </div>

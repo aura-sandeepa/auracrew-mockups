@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, BadgeCheck, Check, ChevronDown, CircleAlert, CircleCheck, EyeOff, Hand, Plus, RefreshCw, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, Check, ChevronDown, CircleAlert, EyeOff, Hand, Plus, RefreshCw, TriangleAlert } from 'lucide-react';
 import { allTools, NEEDS, useCatalog, type Effect, type OwnKind } from '../catalog';
 import { AddOwn, ConnectInline } from '../ui/Catalog';
 import { APPS, agentById } from '../data';
-import { AppTile, Badge, Button, cx, MoreLink, Person, SearchField, Section, Segmented } from '../ui/kit';
+import { AppTile, Badge, Button, cx, MoreLink, Person, ReviewBar, SearchField, Section, Segmented, Settled } from '../ui/kit';
+import { forgetLast, settle, useNeeds } from '../ui/needs';
 import { Seal } from '../ui/Seal';
 import { useScreenState } from '../ui/states';
 import { ConnectionsLoading } from './Loading';
@@ -114,7 +115,9 @@ export function ConnectionsBody({ add }: { add?: OwnKind }) {
   const { state } = useScreenState();
   const { connected, tools } = useCatalog();
   const [q, setQ] = useState('');
-  const [fixed, setFixed] = useState(false), [sent, setSent] = useState(false);
+  const needs = useNeeds(), fixed = !needs.waits('tool:banking');
+  const [sent, setSent] = useState(false);
+  useEffect(() => forgetLast, []);
   const [params] = useSearchParams();
   const [show, changeShow] = useState<'all' | 'on' | 'off'>(() => (params.get('show') === 'off' ? 'off' : 'all'));
   const [open, setOpen] = useState(() => params.get('open') ?? undefined), [join, setJoin] = useState(() => params.get('join') ?? undefined);
@@ -124,7 +127,7 @@ export function ConnectionsBody({ add }: { add?: OwnKind }) {
   const [ceil, setCeil] = useState<Record<string, Most>>({}), [review, setReview] = useState(false);
   const [conf, changeConf] = useState<Record<string, string>>({});
   /** A tool that changed upstream is off until someone has looked. A colleague's request waits the same way. */
-  const [drift, setDrift] = useState<'new' | 'look' | 'done'>(() => (params.get('look') === 'change' ? 'look' : 'new')), [wish, setWish] = useState(true);
+  const [look, setLook] = useState(() => params.get('look') === 'change');
   const [own, setOwn] = useState(add);
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -142,8 +145,10 @@ export function ConnectionsBody({ add }: { add?: OwnKind }) {
   const all = [...mine, ...ROWS].map((r): Row => (gone.includes(r.id) ? { ...r, health: 'none' } : (fixed && r.id === 'banking') || (r.health === 'none' && connected(r.id) && !fresh.includes(r.id)) ? { ...r, health: 'ok' } : r));
   const joined = all.filter((r) => r.health !== 'none' || fresh.includes(r.id)).length;
   const match = all.filter((r) => APPS[r.id].name.toLowerCase().includes(q.trim().toLowerCase()));
-  const trouble = show === 'off' ? [] : match.filter((r) => r.health === 'expired' || r.health === 'slow').sort((x) => (x.health === 'expired' ? -1 : 1));
-  const on = show === 'off' ? [] : match.filter((r) => r.health === 'ok').sort((x, y) => Number(top.includes(y.id)) - Number(top.includes(x.id)));
+  // A slow system waits for a look once. After that it is an ordinary row that says it is slow.
+  const watched = !needs.waits('tool:bureau');
+  const trouble = show === 'off' ? [] : match.filter((r) => r.health === 'expired' || (r.health === 'slow' && !watched)).sort((x) => (x.health === 'expired' ? -1 : 1));
+  const on = show === 'off' ? [] : match.filter((r) => r.health === 'ok' || (r.health === 'slow' && watched)).sort((x, y) => Number(top.includes(y.id)) - Number(top.includes(x.id)));
   const off = show === 'on' ? [] : match.filter((r) => r.health === 'none');
   const setShow = (s: typeof show) => { changeShow(s); setFresh([]); };
   const promote = (id: string) => { setFresh(fresh.filter((x) => x !== id)); setTop([id, ...top]); setOpen(id); };
@@ -151,7 +156,8 @@ export function ConnectionsBody({ add }: { add?: OwnKind }) {
   const setConf = (key: string, x: string, was: string) => { setReview(false); changeConf(({ [key]: _, ...rest }) => (x === was ? rest : { ...rest, [key]: x })); };
   const changes = Object.keys(ceil).length + Object.keys(conf).length;
   const notes = show !== 'off' && !q.trim() && !refused;
-  const drifted = notes && drift !== 'done' && !gone.includes('salesforce'), wished = notes && wish && !connected('slack') && !fresh.includes('slack');
+  const drifted = notes && needs.waits('tool:drift') && !gone.includes('salesforce'), wished = notes && needs.waits('tool:wish') && !connected('slack') && !fresh.includes('slack');
+  const said = notes ? needs.last('tool') : undefined;
   if (state === 'loading') return <ConnectionsLoading />;
   return (
     <div ref={list}>
@@ -160,9 +166,9 @@ export function ConnectionsBody({ add }: { add?: OwnKind }) {
         <div className="flex flex-wrap items-center gap-2 @max-[720px]/app:w-full"><SearchField placeholder="Search systems" value={q} onChange={setQ} className="w-56 @max-[720px]/app:w-full" /><Button icon={Plus} variant="primary" onClick={() => setOwn('mcp')}>Add your own</Button></div>
       </div>
       <div className="space-y-8">
-        {(trouble.length > 0 || drifted || wished) && (
-          <Section title="Needs attention">
-            <ul className="overflow-hidden rounded-xl border border-line2 bg-card">
+        {(trouble.length > 0 || drifted || wished || said) && (
+          <Section title={trouble.length > 0 || drifted || wished ? 'Needs attention' : 'Nothing needs you'}>
+            <ul className="overflow-hidden rounded-xl border border-line2 bg-card [&>li+li]:border-t [&>li+li]:border-line">
               {trouble.map((r, i) => {
                 const app = APPS[r.id], bad = r.health === 'expired';
                 if (bad && refused) return (
@@ -180,7 +186,8 @@ export function ConnectionsBody({ add }: { add?: OwnKind }) {
                   <li key={r.id} className={cx('flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4', i > 0 && 'border-t border-line')}>
                     <AppTile of={app} size={36} />
                     <div className="min-w-0 flex-1 basis-64"><p><Link to={`/connections/${r.id}`} className="font-semibold hover:text-brandink">{app.name}</Link> <span className={cx('ml-1.5 inline-flex items-center gap-1 font-medium @max-[720px]/app:ml-0', bad ? 'text-never' : 'text-ask')}>{bad ? <CircleAlert size={14} /> : <TriangleAlert size={14} />}{TROUBLE[r.id].what}</span></p><p className="text-ink2">{TROUBLE[r.id].effect}</p></div>
-                    {bad ? <Button size="sm" variant="primary" icon={RefreshCw} onClick={() => setFixed(true)}>Sign in again</Button> : <Button size="sm">Tell me when it recovers</Button>}
+                    {bad ? <Button size="sm" variant="primary" icon={RefreshCw} onClick={() => settle('tool:banking', 'fixed', `${app.name} is signed in again.`, false)}>Sign in again</Button>
+                      : <Button size="sm" onClick={() => settle('tool:bureau', 'told', `You will be told when ${app.name} recovers.`)}>Tell me when it recovers</Button>}
                   </li>
                 );
               })}
@@ -189,14 +196,14 @@ export function ConnectionsBody({ add }: { add?: OwnKind }) {
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
                     <AppTile of={APPS.salesforce} size={36} />
                     <div className="min-w-0 flex-1 basis-64"><p><span className="font-semibold">Salesforce</span> <span className="ml-1.5 inline-flex items-center gap-1 font-medium text-ask @max-[720px]/app:ml-0"><TriangleAlert size={14} />Changed what a tool does, last night</span></p><p className="text-ink2">“Update a contact” is off until you look.</p></div>
-                    <Button size="sm" variant={drift === 'look' ? 'secondary' : 'primary'} aria-expanded={drift === 'look'} onClick={() => setDrift(drift === 'look' ? 'new' : 'look')}>{drift === 'look' ? 'Close' : 'See the change'}</Button>
+                    <Button size="sm" variant={look ? 'secondary' : 'primary'} aria-expanded={look} onClick={() => setLook(!look)}>{look ? 'Close' : 'See the change'}</Button>
                   </div>
-                  <div className="fold" data-open={drift === 'look'} inert={drift !== 'look'}><div className="min-h-0 overflow-hidden">
+                  <div className="fold" data-open={look} inert={!look}><div className="min-h-0 overflow-hidden">
                     <div className="mt-4 grid grid-cols-2 gap-3 @max-[720px]/app:grid-cols-1">
                       <div className="rounded-xl bg-canvas px-4 py-3"><p className="text-sm text-ink3">What you allowed, 3 March</p><p className="mt-1">Changes a contact’s phone number and address.</p></div>
                       <div className="rounded-xl bg-askwash px-4 py-3"><p className="text-sm text-ink3">What it says now</p><p className="mt-1">Changes a contact’s phone number and address, <b className="font-semibold">and emails the contact to confirm</b>.</p></div>
                     </div>
-                    <div className="mt-3 flex flex-wrap items-center gap-2"><Button size="sm" variant="primary" onClick={() => setDrift('done')}>Allow the new version</Button><Button size="sm" onClick={() => setDrift('done')}>Keep it off</Button><span className="text-sm text-ink3">Used by KYC Refresh. It waits until you choose.</span></div>
+                    <div className="mt-3 flex flex-wrap items-center gap-2"><Button size="sm" variant="primary" onClick={() => settle('tool:drift', 'allowed', '“Update a contact” is on again, as it reads now.')}>Allow the new version</Button><Button size="sm" onClick={() => settle('tool:drift', 'off', '“Update a contact” stays off. KYC Refresh was told.')}>Keep it off</Button><span className="text-sm text-ink3">Used by KYC Refresh. It waits until you choose.</span></div>
                   </div></div>
                 </li>
               )}
@@ -204,9 +211,10 @@ export function ConnectionsBody({ add }: { add?: OwnKind }) {
                 <li className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-line px-4 py-4 first:border-t-0">
                   <Person name="Nils Aker" size={36} />
                   <div className="min-w-0 flex-1 basis-64"><p><span className="font-semibold">Nils Aker asks for Slack</span></p><p className="text-ink2">So AML Triage can post alerts to the duty channel.</p></div>
-                  <div className="flex gap-2"><Button size="sm" variant="primary" onClick={() => { changeShow('all'); setJoin('slack'); setWish(false); }}>Connect Slack</Button><Button size="sm" onClick={() => setWish(false)}>Refuse</Button></div>
+                  <div className="flex gap-2"><Button size="sm" variant="primary" onClick={() => { changeShow('all'); setJoin('slack'); settle('tool:wish', 'connect'); }}>Connect Slack</Button><Button size="sm" onClick={() => settle('tool:wish', 'refused', 'Slack is refused. Nils Aker was told.')}>Refuse</Button></div>
                 </li>
               )}
+              <Settled at="tool" />
             </ul>
           </Section>
         )}
@@ -223,7 +231,7 @@ export function ConnectionsBody({ add }: { add?: OwnKind }) {
                       <span className={cx('num text-ink2', WIDE)}>{r.reads > 0 && `${r.reads} read`}{r.reads > 0 && r.writes > 0 && ', '}{r.writes > 0 && <span className="text-ink">{r.writes} change data</span>}</span>
                       <span className={cx('flex -space-x-1.5', WIDE)}>{r.used.map((id) => <span key={id} title={agentById(id).name}><Seal name={agentById(id).name} hue={agentById(id).hue} size={22} /></span>)}</span>
                       <span className={cx('num text-right text-ink2', WIDE)}>{r.calls}</span>
-                      <span className="flex items-center justify-end gap-1.5 text-sm text-ink2"><Check size={14} className="text-allow" />{top.includes(r.id) || r.id.startsWith('own-') ? 'New' : 'Healthy'}</span>
+                      {r.health === 'slow' ? <span className="flex items-center justify-end gap-1.5 text-sm font-medium text-ask"><TriangleAlert size={14} />Slow</span> : <span className="flex items-center justify-end gap-1.5 text-sm text-ink2"><Check size={14} className="text-allow" />{top.includes(r.id) || r.id.startsWith('own-') ? 'New' : 'Healthy'}</span>}
                       <ChevronDown size={16} className={cx('text-ink3 transition-transform duration-200', isOpen && 'rotate-180')} />
                     </button>
                     <div className="fold" data-open={isOpen} inert={!isOpen}><div className="min-h-0 overflow-hidden"><Inside r={r} ceil={ceil} setMost={setMost} conf={conf} setConf={setConf} onLeave={() => { setGone([...gone, r.id]); setOpen(undefined); }} /></div></div>
@@ -255,12 +263,7 @@ export function ConnectionsBody({ add }: { add?: OwnKind }) {
         {!match.length && <p className="py-16 text-center text-ink3">No system by that name. <button type="button" onClick={() => setOwn('mcp')} className="font-medium text-brandink hover:underline">Add your own</button></p>}
       </div>
       <p className="mt-8 text-sm text-ink3">Built-in tools need no connection. <Link to="/tool-gateway/catalog" className="font-medium text-brandink hover:underline">See all tools</Link></p>
-      {changes > 0 && (
-        <div role="status" className="rise sticky bottom-4 z-10 mt-6 flex flex-wrap items-center gap-3 rounded-xl border border-line2 bg-surface px-4 py-3 shadow-pop">
-          {review ? <><CircleCheck size={20} className="shrink-0 text-allow" /><span className="min-w-0 flex-1 font-medium">Sent to Anders Rehn</span><Button size="sm" onClick={() => setReview(false)}>Take it back</Button></>
-            : <><span className="min-w-0 flex-1 basis-56"><b className="font-medium">{some(changes, 'change')}.</b> <span className="text-ink2">Live when a second person signs.</span></span><Button size="sm" variant="primary" onClick={() => setReview(true)}>Send for review</Button><Button size="sm" onClick={() => { setCeil({}); changeConf({}); }}>Undo</Button></>}
-        </div>
-      )}
+      <ReviewBar changes={changes} sent={review} onSend={() => setReview(true)} onBack={() => setReview(false)} onUndo={() => { setCeil({}); changeConf({}); }} />
       {own && <AddOwn start={own} onClose={() => setOwn(undefined)} />}
     </div>
   );

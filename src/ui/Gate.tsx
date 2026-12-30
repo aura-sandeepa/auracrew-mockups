@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ArrowRight, Check, Download, Flag, Hand, X, type LucideIcon } from 'lucide-react';
 import { agentById } from '../data';
-import { Badge, Button, cx, Panel, useReveal, type Tone } from './kit';
+import { Badge, Button, cx, Panel, SearchField, Segmented, useReveal, type Tone } from './kit';
 import { Seal } from './Seal';
 
 /**
@@ -81,6 +81,9 @@ export function Gate({ checks, from, to, sel, onSel, call }: {
   );
 }
 
+type Ended = 'all' | 'held' | 'refused' | 'through';
+const ENDED: [Ended, string][] = [['all', 'All'], ['held', 'Held'], ['refused', 'Refused'], ['through', 'Went through']];
+
 /** Picture, list and detail for one gateway. All three gateways use it, so they are learned once. The address keeps the choice, so Back and links work. */
 export function GateCalls({ checks, calls, from, to, renderGo }: { checks: GateCheck[]; calls: GateCall[]; from: [string, string]; to: [string, string]; renderGo: (go: NonNullable<GateCall['go']>) => ReactNode }) {
   const [params, setParams] = useSearchParams();
@@ -89,7 +92,10 @@ export function GateCalls({ checks, calls, from, to, renderGo }: { checks: GateC
   const setPicked = (id: string | null) => setParams({ ...(check && { check }), ...(id && { call: id }) });
   const call = calls.find((c) => c.id === picked);
   const chosen = checks.find((c) => c.id === check);
-  const rows = calls.filter((c) => !check || c.stop === check);
+  const [ended, setEnded] = useState<Ended>('all'), [q, setQ] = useState('');
+  const endOf = (c: GateCall): Ended => (c.result === 'Held' ? 'held' : c.result === 'Refused' ? 'refused' : 'through');
+  const found = calls.filter((c) => (!check || c.stop === check) && `${c.who} ${c.what} ${c.on}`.toLowerCase().includes(q.trim().toLowerCase()));
+  const rows = found.filter((c) => ended === 'all' || endOf(c) === ended);
   const pickCheck = (id: string | null) => setParams(id ? { check: id } : {});
   const [sent, setSent] = useState(false);
   return (
@@ -101,7 +107,13 @@ export function GateCalls({ checks, calls, from, to, renderGo }: { checks: GateC
       <Gate checks={checks} from={call ? ['1 call', call.at] : from} to={call ? [call.result === 'Allowed' || call.result === 'Flagged' ? 'Done' : 'Not sent', call.result === 'Allowed' || call.result === 'Flagged' ? 'It went through' : 'Nothing has happened'] : to} sel={check} onSel={pickCheck} call={call} />
       <div className={cx('mt-8 grid gap-10 @max-[1000px]/app:grid-cols-1', (call || chosen) && 'grid-cols-[minmax(0,1fr)_360px]')}>
         <section>
-          <h2 className="mb-2 text-lg font-semibold">{chosen ? `Stopped at “${chosen.name}”` : 'Latest calls'}</h2>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <h2 className="text-lg font-semibold">{chosen ? `Stopped at “${chosen.name}”` : 'Latest calls'}</h2>
+            <div className="flex flex-wrap items-center gap-2 @max-[720px]/app:w-full">
+              {!chosen && <Segmented size="sm" label="How it ended" value={ended} onChange={setEnded} options={ENDED.map(([value, l]) => ({ value, label: <>{l}<span className="num text-ink2">{found.filter((c) => value === 'all' || endOf(c) === value).length}</span></> }))} />}
+              <SearchField placeholder="Search calls" value={q} onChange={setQ} className="w-52 @max-[720px]/app:w-full" />
+            </div>
+          </div>
           <ul className="border-t border-line">
             {rows.map((c) => (
               <li key={c.id} className="border-b border-line">
@@ -113,7 +125,7 @@ export function GateCalls({ checks, calls, from, to, renderGo }: { checks: GateC
                 </button>
               </li>
             ))}
-            {!rows.length && <li className="border-b border-line py-8 text-center text-ink3">Nothing in the latest calls stopped here.</li>}
+            {!rows.length && <li className="border-b border-line py-8 text-center text-ink3">{q.trim() || ended !== 'all' ? 'No call matches.' : 'Nothing in the latest calls stopped here.'}</li>}
           </ul>
         </section>
         {(call || chosen) && <aside>

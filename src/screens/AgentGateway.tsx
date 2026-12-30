@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { BadgeCheck, Bot, Check, CircleCheck, Forward, Gauge, Hand, Plus, RefreshCw, ShieldCheck, UserRoundCheck, X } from 'lucide-react';
+import { BadgeCheck, Bot, Check, ChevronDown, Forward, Gauge, Hand, Plus, RefreshCw, ShieldCheck, UserRoundCheck, X } from 'lucide-react';
 import { AGENTS, TEAMS, agentById } from '../data';
-import { Badge, Button, Checkbox, cx, LinkButton, MandateStrip, Page, Segmented, Tabs, Toggle } from '../ui/kit';
+import { Badge, Button, Checkbox, cx, LinkButton, MandateStrip, Need, Needs, Page, ReviewBar, Segmented, TabPanes, Tabs, Toggle } from '../ui/kit';
+import { forgetLast, settle, useNeeds } from '../ui/needs';
 import { GateCalls, type GateCall, type GateCheck } from '../ui/Gate';
 import { Seal } from '../ui/Seal';
 import { Apps, GatewaySwitch } from './Gateways';
@@ -68,7 +69,11 @@ function Teams({ out, paused }: Shared) {
   const [sent, setSent] = useState(false);
   const [target, setTarget] = useState('');
   const [limits, setLimits] = useState(LIMITS.map((l) => l[1])), [round, setRound] = useState('3');
-  const sel = live.find((a) => a.id === params.get('agent'))?.id ?? 'credit-memo';
+  const needs = useNeeds(), [more, setMore] = useState(false);
+  // The address picks the agent, and the choice is kept when the address no longer names one.
+  const asked = live.find((a) => a.id === params.get('agent'))?.id;
+  const [sel, setSel] = useState(asked ?? 'credit-memo');
+  if (asked && asked !== sel) setSel(asked);
   const of = (id: string) => teams[id] ?? [];
   const team = of(sel), callers = live.filter((a) => of(a.id).includes(sel));
   const set = (list: string[]) => { setTeams({ ...teams, [sel]: list }); setSent(false); };
@@ -84,10 +89,18 @@ function Teams({ out, paused }: Shared) {
   // Leads first, then by how many call them.
   const rows = [...live].sort((a, b) => of(b.id).length - of(a.id).length);
   return (
+    <>
+    <Needs at="agent" className="mb-8">
+      {needs.waits('agent:rounds') && (
+        <Need mark={<Seal name="KYC Refresh" hue={agentById('kyc-refresh').hue} size={36} />} title="KYC Refresh is held on round 9" note="The limit is 8" sub="It asks Registry Lookup who owns Hallberg Holding.">
+          <Button size="sm" variant="primary" onClick={() => settle('agent:rounds', 'more', 'KYC Refresh has 4 more rounds for this task.')}>Allow 4 more rounds</Button><Button size="sm" onClick={() => settle('agent:rounds', 'stopped', 'The task is stopped. KYC Refresh referred the case.')}>Stop the task</Button>
+        </Need>
+      )}
+    </Needs>
     <div className="grid grid-cols-[320px_minmax(0,1fr)] gap-10 @max-[1180px]/app:grid-cols-1">
       <ul className="h-fit border-t border-line">
         {rows.map((a) => (
-          <li key={a.id} className="border-b border-line"><button type="button" aria-pressed={a.id === sel} onClick={() => { setParams({ agent: a.id }, { replace: true }); setTarget(''); }} className={cx('flex w-full items-center gap-3 px-2 py-2.5 text-left', a.id === sel ? 'bg-select' : 'hover:bg-sunken')}>
+          <li key={a.id} className="border-b border-line"><button type="button" aria-pressed={a.id === sel} onClick={() => { setParams({ agent: a.id }, { replace: true }); setTarget(''); setMore(false); }} className={cx('flex w-full items-center gap-3 px-2 py-2.5 text-left', a.id === sel ? 'bg-select' : 'hover:bg-sunken')}>
             <Seal name={a.name} hue={a.hue} size={28} />
             <span className="min-w-0 flex-1 truncate font-medium">{a.name}</span>
             {of(a.id).length ? <span className="flex -space-x-1.5">{of(a.id).map((id) => <Seal key={id} name={face(id, out).name} hue={face(id, out).hue} size={22} />)}</span> : <span className="text-sm text-ink3">Calls nobody</span>}
@@ -116,9 +129,9 @@ function Teams({ out, paused }: Shared) {
               </div>
             </>
           ) : <p className="mt-3 font-medium text-ink2">Calls nobody</p>}
-          {can.length > 0 && <div className="mt-6 flex flex-wrap items-center justify-center gap-2"><span className="text-sm text-ink3">Add</span>{can.map((id) => { const f = face(id, out); return <button key={id} type="button" aria-label={`Add ${f.name}`} onClick={() => set([...team, id])} className="flex items-center gap-1.5 rounded-lg border border-dashed border-line2 bg-card py-1 pr-2.5 pl-1.5 text-sm font-medium transition-colors hover:border-brand hover:bg-brandwash"><Seal name={f.name} hue={f.hue} size={20} />{f.name}</button>; })}</div>}
+          {can.length > 0 && <div className="mt-6 flex flex-wrap items-center justify-center gap-2"><span className="text-sm text-ink3">Add</span>{(more ? can : can.slice(0, 3)).map((id) => { const f = face(id, out); return <button key={id} type="button" aria-label={`Add ${f.name}`} onClick={() => set([...team, id])} className="flex items-center gap-1.5 rounded-lg border border-dashed border-line2 bg-card py-1 pr-2.5 pl-1.5 text-sm font-medium transition-colors hover:border-brand hover:bg-brandwash"><Seal name={f.name} hue={f.hue} size={20} />{f.name}</button>; })}{can.length > 3 && <button type="button" aria-expanded={more} onClick={() => setMore(!more)} className="rounded-lg px-2 py-1 text-sm font-medium text-brandink hover:bg-brandwash">{more ? 'Fewer' : `${can.length - 3} more`}</button>}</div>}
         </div>
-        <p className="mt-3 text-sm text-ink3">A called agent keeps its own mandate. An outside agent gets the task only.</p>
+        <p className="mt-3 flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm text-ink3">A called agent keeps its own mandate. An outside agent gets the task only.<Link to={`/agents/${sel}/overview?part=agents`} className="font-medium text-brandink hover:underline">Open {agentById(sel).name}</Link></p>
 
         <div className="mt-6 grid grid-cols-2 gap-10 @max-[900px]/app:grid-cols-1">
           <div>
@@ -135,10 +148,10 @@ function Teams({ out, paused }: Shared) {
           </div>
         </div>
 
-        {sent ? <div role="status" className="mt-6 flex items-center gap-3"><CircleCheck size={20} className="shrink-0 text-allow" /><span className="min-w-0 flex-1 font-medium">Sent to Anders Rehn</span><Button size="sm" onClick={() => setSent(false)}>Take it back</Button></div>
-          : <div className="mt-6 flex flex-wrap items-center gap-2"><Button variant="primary" disabled={!changes} onClick={() => setSent(true)}>{changes > 1 ? `Send ${changes} changes for review` : changes ? 'Send for review' : 'Nothing changed yet'}</Button>{changes > 0 && <Button onClick={() => { setTeams(BASE); setLimits(LIMITS.map((l) => l[1])); }}>Undo</Button>}<Link to={`/agents/${sel}/overview?part=agents`} className="ml-auto text-sm font-medium text-brandink hover:underline">Open {agentById(sel).name}</Link></div>}
       </section>
     </div>
+    <ReviewBar changes={changes} sent={sent} onSend={() => setSent(true)} onBack={() => setSent(false)} onUndo={() => { setTeams(BASE); setLimits(LIMITS.map((l) => l[1])); }} />
+    </>
   );
 }
 
@@ -151,7 +164,7 @@ function Directory({ out, setOut, paused, setPaused }: Shared & { setOut: (o: Ou
   const [add, setAdd] = useState<'no' | 'ask' | 'reading' | 'found'>(() => (params.get('add') === 'card' ? 'found' : 'no'));
   const [address, setAddress] = useState(CARD.address);
   const [skills, setSkills] = useState(CARD.skills.slice(0, 2)), [gets, setGets] = useState<'task' | 'history'>('task'), [caller, setCaller] = useState('credit-memo');
-  const [asking, setAsking] = useState<string>();
+  const [asking, setAsking] = useState<string>(), [every, setEvery] = useState(false);
   const timer = useRef(0);
   useEffect(() => () => window.clearTimeout(timer.current), []);
   const has = out.some((o) => o.id === CARD.id);
@@ -160,6 +173,8 @@ function Directory({ out, setOut, paused, setPaused }: Shared & { setOut: (o: Ou
     ...out.map((o) => ({ id: o.id, name: o.name, hue: o.hue, sub: `Outside, ${o.by}`, asks: o.skills.join(', '), calls: o.calls, waiting: o.state === 'waiting', mine: false })),
     ...live.map((x) => ({ id: x.id, name: x.name, hue: x.hue, sub: `Yours, ${x.owner}`, asks: x.does, calls: CALLED[x.id] ?? '0', waiting: false, mine: true })).sort((x, y) => callers(y.id).length - callers(x.id).length),
   ];
+  const quiet = rows.filter((x) => x.mine && !callers(x.id).length && !paused.includes(x.id));
+  const shown = every ? rows : rows.filter((x) => !quiet.includes(x));
   return (
     <>
       <div className="mb-4 flex min-h-9 flex-wrap items-center justify-between gap-3"><p className="text-ink2">Every agent another agent may call.</p>{add === 'no' && !has && <Button variant="primary" icon={Plus} onClick={() => setAdd('ask')}>Add an outside agent</Button>}</div>
@@ -195,7 +210,7 @@ function Directory({ out, setOut, paused, setPaused }: Shared & { setOut: (o: Ou
       )}
       <div className="overflow-hidden rounded-xl border border-line bg-card">
         <div className={cx(DIR, 'h-9 text-sm font-medium text-ink3', NARROW)}><span>Agent</span><span>Can be asked to</span><span>Called by</span><span className="text-right">Calls, 30 days</span><span className="text-right">State</span></div>
-        {rows.map((x, i) => {
+        {shown.map((x, i) => {
           const by = callers(x.id), off = paused.includes(x.id);
           return (
             <div key={x.id} className={cx(DIR, 'border-t border-line py-2.5', i === 0 && '@max-[900px]/app:border-t-0')}>
@@ -213,21 +228,29 @@ function Directory({ out, setOut, paused, setPaused }: Shared & { setOut: (o: Ou
             </div>
           );
         })}
+        {quiet.length > 0 && <button type="button" aria-expanded={every} onClick={() => setEvery(!every)} className="flex w-full items-center justify-center gap-1.5 border-t border-line py-2.5 text-sm font-medium text-brandink transition-colors hover:bg-sunken">{every ? 'Only agents that are called' : `${quiet.length} more that nobody calls`}<ChevronDown size={14} className={cx('transition-transform duration-200', every && 'rotate-180')} /></button>}
       </div>
       <p className="mt-3 text-sm text-ink3">An outside agent that calls yours gets a key in Apps and keys.</p>
     </>
   );
 }
 
+const AGENT_TABS = ['teams', 'directory', 'calls', 'apps'];
 export function AgentGateway() {
-  const { tab = 'teams' } = useParams();
+  const { tab: asked = 'teams' } = useParams(), tab = AGENT_TABS.includes(asked) ? asked : 'teams';
   const navigate = useNavigate();
+  const waiting = useNeeds().count('agent');
   // Kept here so pausing an agent in the directory shows in its teams.
   const [out, setOut] = useState(OUTSIDE), [paused, setPaused] = useState<string[]>([]);
   return (
     <Page title="Agent gateway" sub="Which agents may call which." actions={<GatewaySwitch at="agent" />}
-      tabs={<Tabs value={tab} onChange={(t) => navigate(`/agent-gateway/${t}`)} items={[{ id: 'teams', label: 'Teams' }, { id: 'directory', label: 'Directory' }, { id: 'calls', label: 'Calls' }, { id: 'apps', label: 'Apps and keys' }]} />}>
-      {tab === 'teams' ? <Teams out={out} paused={paused} /> : tab === 'directory' ? <Directory out={out} setOut={setOut} paused={paused} setPaused={setPaused} /> : tab === 'apps' ? <Apps /> : <GateCalls checks={CHECKS} calls={CALLS} from={['18,240', 'calls tried']} to={['18,162', 'went straight through']} renderGo={(g) => <LinkButton to={g.to} variant="primary">{g.label}</LinkButton>} />}
+      tabs={<Tabs value={tab} onChange={(t) => { forgetLast(); navigate(`/agent-gateway/${t}`); }} items={[{ id: 'teams', label: 'Teams', alert: waiting }, { id: 'directory', label: 'Directory' }, { id: 'calls', label: 'Calls' }, { id: 'apps', label: 'Apps and keys' }]} />}>
+      <TabPanes value={tab} panes={{
+        teams: <Teams out={out} paused={paused} />,
+        directory: <Directory out={out} setOut={setOut} paused={paused} setPaused={setPaused} />,
+        calls: <GateCalls checks={CHECKS} calls={CALLS} from={['18,240', 'calls tried']} to={['18,162', 'went straight through']} renderGo={(g) => <LinkButton to={g.to} variant="primary">{g.label}</LinkButton>} />,
+        apps: <Apps />,
+      }} />
     </Page>
   );
 }

@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Check, ChevronDown, CircleCheck, Download, Link2, Plus, FileCheck, ShieldCheck, X } from 'lucide-react';
+import { Check, ChevronDown, Download, Link2, Plus, FileCheck, ShieldCheck, X } from 'lucide-react';
 import { AGENTS, agentById } from '../data';
-import { AgentName, Badge, Button, cx, LinkButton, Page, Person, SearchField, Section, Segmented, Stat, Tabs, type Tone } from '../ui/kit';
+import { AgentName, Badge, Button, cx, LinkButton, Page, Person, ReviewBar, SearchField, Section, Segmented, Settled, Stat, Tabs, type Tone } from '../ui/kit';
+import { settle, useNeeds } from '../ui/needs';
 import { Columns, Legend, LineChart } from '../ui/charts';
 import { Seal } from '../ui/Seal';
 
@@ -65,13 +66,14 @@ const PRICE: Record<string, number> = { 'Claude Opus 5.6': 19, 'Claude Sonnet 5.
 const RPM = '60';
 
 export function UsageBody() {
-  const [asked, setAsked] = useState(true);
-  const [budget, setBudget] = useState(BUDGET), [at, setAt] = useState<Record<string, string>>({});
+  const needs = useNeeds(), asked = needs.waits('llm:budget'), granted = needs.how('llm:budget') === 'raised';
+  /** Only what you typed. The rest is the budget as it stands, so taking back an answer takes its number back too. */
+  const [edits, setEdits] = useState<Record<string, number>>({}), [at, setAt] = useState<Record<string, string>>({});
   const [open, setOpen] = useState<string>(), [sent, setSent] = useState(false);
   const [rpm, setRpm] = useState<Record<string, string>>({});
   /** The request in the banner is yours to grant, so it takes effect at once. The rest goes to a second person. */
-  const [granted, setGranted] = useState(false);
   const base = (id: string) => (granted && id === 'aml-triage' ? 200 : BUDGET[id]);
+  const budget = Object.fromEntries(Object.keys(BUDGET).map((id) => [id, edits[id] ?? base(id)]));
   const changed = Object.keys(budget).filter((id) => budget[id] !== base(id) || (at[id] && at[id] !== AT_BUDGET[0]) || (rpm[id] ?? RPM) !== RPM);
   const edit = (f: () => void) => { setSent(false); f(); };
   return (
@@ -81,7 +83,8 @@ export function UsageBody() {
         <Columns labels={D14} names={['Financial Crime', 'SME Lending', 'Shared', 'Other teams']} unit="M" max={40} height={220} limit={{ value: 32, label: 'Alert at 32M' }}
           series={[[7, 3, 2, 7, 11, 11, 12, 12, 4, 3, 12, 13, 13, 6], [4, 1, 1, 4, 4, 5, 4, 4, 1, 1, 5, 5, 5, 2], [4, 2, 1, 4, 4, 4, 5, 4, 2, 1, 5, 5, 4, 2], [5, 2, 2, 6, 5, 6, 5, 6, 2, 2, 6, 6, 7, 3]]} />
       </Section>
-      {asked && <div className="mt-6 flex flex-wrap items-center gap-3 rounded-xl bg-askwash px-4 py-3"><Person name="Nils Aker" size={28} /><span className="min-w-0 flex-1 basis-72"><b className="font-medium">Nils Aker asks for 200M tokens a month for AML Triage.</b> <span className="text-ink2">Alerts rose 31% after the new monitoring rules.</span></span><Button size="sm" variant="primary" onClick={() => { setAsked(false); setGranted(true); setBudget({ ...budget, 'aml-triage': 200 }); }}>Raise the budget</Button><Button size="sm" onClick={() => setAsked(false)}>Keep 170M</Button></div>}
+      {asked ? <div className="mt-6 flex flex-wrap items-center gap-3 rounded-xl bg-askwash px-4 py-3"><Person name="Nils Aker" size={28} /><span className="min-w-0 flex-1 basis-72"><b className="font-medium">Nils Aker asks for 200M tokens a month for AML Triage.</b> <span className="text-ink2">Alerts rose 31% after the new monitoring rules.</span></span><Button size="sm" variant="primary" onClick={() => { setEdits(({ 'aml-triage': _, ...rest }) => rest); settle('llm:budget', 'raised', 'AML Triage has 200M tokens a month.'); }}>Raise the budget</Button><Button size="sm" onClick={() => settle('llm:budget', 'kept', 'AML Triage keeps 170M. Nils Aker was told.')}>Keep 170M</Button></div>
+        : <ul className="mt-6 overflow-hidden rounded-xl border border-line2 bg-card empty:hidden"><Settled at="llm" /></ul>}
       <Section title="Monthly budgets" className="mt-8">
         <ul className="border-t border-line">
           {Object.entries(budget).map(([id, b]) => {
@@ -99,7 +102,7 @@ export function UsageBody() {
                 </button>
                 <div className="fold" data-open={isOpen} inert={!isOpen}><div className="min-h-0 overflow-hidden">
                   <div className="flex flex-wrap items-end gap-x-8 gap-y-3 px-1 pt-1 pb-4 pl-[240px] @max-[900px]/app:pl-1">
-                    <label className="block text-sm text-ink3">Tokens a month<span className="num mt-1 flex h-9 w-[112px] items-center gap-1 rounded-lg border border-line2 bg-surface px-3 text-base text-ink focus-within:border-brand"><input value={b || ''} onChange={(e) => edit(() => setBudget({ ...budget, [id]: Number(e.target.value.replace(/\D/g, '')) || 0 }))} inputMode="numeric" aria-label={`Tokens a month for ${g.name}, in millions`} className="w-full min-w-0 bg-transparent font-medium outline-none" /><span className="text-ink3">M</span></span></label>
+                    <label className="block text-sm text-ink3">Tokens a month<span className="num mt-1 flex h-9 w-[112px] items-center gap-1 rounded-lg border border-line2 bg-surface px-3 text-base text-ink focus-within:border-brand"><input value={b || ''} onChange={(e) => edit(() => setEdits({ ...edits, [id]: Number(e.target.value.replace(/\D/g, '')) || 0 }))} inputMode="numeric" aria-label={`Tokens a month for ${g.name}, in millions`} className="w-full min-w-0 bg-transparent font-medium outline-none" /><span className="text-ink3">M</span></span></label>
                     <label className="block text-sm text-ink3">Requests a minute<input value={rpm[id] ?? RPM} onChange={(e) => edit(() => setRpm({ ...rpm, [id]: e.target.value.replace(/\D/g, '') }))} inputMode="numeric" aria-label={`Requests a minute for ${g.name}`} className="num mt-1 block h-9 w-[88px] rounded-lg border border-line2 bg-surface px-3 text-base font-medium text-ink outline-none focus:border-brand" /></label>
                     <div><p className="mb-1 text-sm text-ink3">At the budget</p><Segmented size="sm" label={`${g.name}: at the budget`} value={at[id] ?? AT_BUDGET[0]} onChange={(v) => edit(() => setAt({ ...at, [id]: v }))} options={AT_BUDGET.map((x) => ({ value: x, label: x }))} /></div>
                     <p className={cx('num basis-full text-sm', days <= 5 ? 'font-medium text-ask' : 'text-ink3')}>{b <= g.tokens ? 'Already over. It would wait now.' : days <= 5 ? `Reaches it in about ${days} ${days === 1 ? 'day' : 'days'}.` : 'Enough for this month.'} <span className="font-normal text-ink3">€{cost} so far.</span></p>
@@ -109,12 +112,7 @@ export function UsageBody() {
             );
           })}
         </ul>
-        {changed.length > 0 && (
-          <div role="status" className="rise sticky bottom-4 z-10 mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-line2 bg-surface px-4 py-3 shadow-pop">
-            {sent ? <><CircleCheck size={20} className="shrink-0 text-allow" /><span className="min-w-0 flex-1 font-medium">Sent to Anders Rehn</span><Button size="sm" onClick={() => setSent(false)}>Take it back</Button></>
-              : <><span className="min-w-0 flex-1 basis-56"><b className="font-medium">{changed.length === 1 ? '1 budget changed.' : `${changed.length} budgets changed.`}</b> <span className="text-ink2">Live when a second person signs.</span></span><Button size="sm" variant="primary" onClick={() => setSent(true)}>Send for review</Button><Button size="sm" onClick={() => { setBudget(Object.fromEntries(Object.keys(BUDGET).map((id) => [id, base(id)]))); setAt({}); setRpm({}); }}>Undo</Button></>}
-          </div>
-        )}
+        <ReviewBar changes={changed.length} label={changed.length === 1 ? '1 budget changed.' : `${changed.length} budgets changed.`} sent={sent} onSend={() => setSent(true)} onBack={() => setSent(false)} onUndo={() => { setEdits({}); setAt({}); setRpm({}); }} />
       </Section>
     </>
   );
