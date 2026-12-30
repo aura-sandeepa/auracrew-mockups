@@ -13,7 +13,7 @@ const MAIN: [name: string, path: string, empty: string, error: string][] = [
   ['SmartFlows', '/smartflows', 'none yet', 'offline'],
   ['Skills', '/skills', 'none yet', 'one skill failed'],
   ['Knowledge', '/knowledge', 'none yet', 'no access'],
-  ['Connections', '/connections', 'none yet', 'sign-in refused'],
+  ['Tool gateway', '/tool-gateway/connections', 'none yet', 'sign-in refused'],
   ['Artifacts', '/artifacts', 'none yet', 'refresh failed'],
 ];
 const inState = (state: string, label: (m: (typeof MAIN)[number]) => string): Frame[] =>
@@ -44,6 +44,8 @@ export const FLOWS: Flow[] = [
     { name: 'Agent: knowledge', path: '/agents/credit-memo/overview?part=knowledge' },
     { name: 'Agent: memory', path: '/agents/credit-memo/overview?part=memory' },
     { name: 'Agent: mandate', path: '/agents/credit-memo/mandate' },
+    { name: 'Agent: tests', path: '/agents/credit-memo/tests' },
+    { name: 'Agent: governance', path: '/agents/credit-memo/governance' },
     { name: 'Agent: performance', path: '/agents/credit-memo/performance' },
     { name: 'Agent: improve', path: '/agents/credit-memo/improve' },
   ] },
@@ -59,7 +61,6 @@ export const FLOWS: Flow[] = [
     { name: 'Studio: live run', path: '/smartflows/sme-credit?run=1' },
   ] },
   { name: 'Tools and context', note: 'Systems, skills, knowledge and outputs', frames: [
-    { name: 'Connections', path: '/connections' },
     { name: 'Connection: Core Banking', path: '/connections/core' },
     { name: 'Skills', path: '/skills' },
     { name: 'Knowledge', path: '/knowledge' },
@@ -80,6 +81,10 @@ export const FLOWS: Flow[] = [
     { name: 'Settings: where it runs', path: '/settings/providers' },
   ] },
   { name: 'Gateways', note: 'Models, tools and agents, same checks', frames: [
+    { name: 'LLM gateway: add a model, in place', path: '/llm-gateway/models?add=Mistral%20Large%20from%20bedrock' },
+    { name: 'Tool gateway: connections', path: '/tool-gateway/connections' },
+    { name: 'Tool gateway: a system, in place', path: '/tool-gateway/connections?open=core' },
+    { name: 'Tool gateway: connect Slack, in place', path: '/tool-gateway/connections?show=off&join=slack' },
     { name: 'Tool gateway: all tools', path: '/tool-gateway/catalog' },
     { name: 'Tool gateway: connect Signicat', path: '/tool-gateway/catalog?connect=signicat' },
     { name: 'Tool gateway: add an MCP server', path: '/tool-gateway/catalog?add=mcp' },

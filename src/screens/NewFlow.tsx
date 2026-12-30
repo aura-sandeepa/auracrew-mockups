@@ -44,19 +44,27 @@ export function NewFlow() {
   // Opened straight on the last frame: the suggested rule is already in.
   const [route, setRoute] = useState(() => { const r = drafted(flow, buildRoute(flow, START_PICKS)); return step === 'launch' ? withRule(flow, r) : r; });
   /** Every change made by hand, so it can be undone. Typing in one field counts as one change. */
-  const [past, setPast] = useState<{ route: FlowStep[]; key?: string }[]>([]);
+  const [past, setPast] = useState<{ route: FlowStep[]; picks: Picks; key?: string }[]>([]);
   /** What a new answer threw away. */
   const [lost, setLost] = useState<{ flow: FlowIdea; text: string; name: string; picks: Picks; route: FlowStep[]; past: typeof past } | null>(null);
   const [tested, setTested] = useState(() => (at > 0 ? JSON.stringify(route) : ''));
 
-  const go = (i: number) => navigate(`/smartflows/new/${STEPS[i][0]}${IDEAS.indexOf(flow) > 0 ? `?idea=${flow.id}` : ''}`);
+  const go = (i: number, open?: string) => { const q = new URLSearchParams({ ...(IDEAS.indexOf(flow) > 0 && { idea: flow.id }), ...(open && { step: open }) }).toString(); navigate(`/smartflows/new/${STEPS[i][0]}${q && `?${q}`}`); };
   const begin = (f: FlowIdea, p: Picks, t = f.goal) => {
     if (past.length) setLost({ flow, text, name, picks, route, past });
     if (f.id !== flow.id || name === flow.name) setName(f.name);
     setFlow(f); setText(t); setPicks(p); setRoute(drafted(f, buildRoute(f, p))); setPast([]);
   };
-  const edit: Edit = (r, key) => { setPast(key && past.at(-1)?.key === key ? past : [...past, { route, key }]); setRoute(r); setLost(null); };
-  const undo = () => { const l = past.at(-1); if (l) { setRoute(l.route); setPast(past.slice(0, -1)); } };
+  const edit: Edit = (r, key) => { setPast(key && past.at(-1)?.key === key ? past : [...past, { route, picks, key }]); setRoute(r); setLost(null); };
+  const undo = () => { const l = past.at(-1); if (l) { setRoute(l.route); setPicks(l.picks); setPast(past.slice(0, -1)); } };
+  /** A new answer changes only the step it is about, so what was changed by hand stays. */
+  const choose = (i: number, j: number) => {
+    const p = picks.map((x, k) => (k === i ? j : x)) as Picks, fresh = drafted(flow, buildRoute(flow, p)), id = ['start', 'person', 'missing'][i];
+    const now = fresh.find((s) => s.id === id), was = route.find((s) => s.id === id);
+    const after = now && [...fresh.slice(0, fresh.indexOf(now))].reverse().find((s) => route.some((x) => x.id === s.id)), k = after ? route.findIndex((x) => x.id === after.id) + 1 : route.length;
+    const r = now && was ? route.map((s) => (s === was ? { ...now, with: was.with, added: was.added } : s)) : was ? without(route, id) : now ? [...route.slice(0, k), now, ...route.slice(k)] : fresh;
+    setPast([...past, { route, picks }]); setPicks(p); setRoute(r); setLost(null);
+  };
   const restore = () => { if (!lost) return; setFlow(lost.flow); setText(lost.text); setName(lost.name); setPicks(lost.picks); setRoute(lost.route); setPast(lost.past); setLost(null); };
 
   const off = toolsOf(route, flow).map((x) => toolById(x.tool)!).find((t) => stateOf(t) !== 'on');
@@ -73,8 +81,8 @@ export function NewFlow() {
         ? <Button onClick={() => document.getElementById('route-checks')?.scrollIntoView({ block: 'center', behavior: 'smooth' })}>{count(bad, 'thing')} to fix</Button>
         : <Button variant="primary" onClick={() => go(1)}>Test it<ArrowRight size={16} /></Button>}</span>}>
       <div key={at} className="rise">
-        {at === 0 ? <Build flow={flow} name={name} text={text} picks={picks} route={route} begin={begin} lost={lost?.past.length ?? 0} restore={restore} edit={edit} undo={past.length ? undo : undefined} checks={checks} onNext={() => go(1)} />
-          : <TestLive flow={flow} route={route} edit={edit} checks={checks} fixed={fixed} tested={tested} setTested={setTested} onBack={() => go(0)} />}
+        {at === 0 ? <Build flow={flow} name={name} text={text} picks={picks} route={route} begin={begin} choose={choose} lost={lost?.past.length ?? 0} restore={restore} edit={edit} undo={past.length ? undo : undefined} checks={checks} onNext={() => go(1)} />
+          : <TestLive flow={flow} route={route} edit={edit} checks={checks} fixed={fixed} tested={tested} setTested={setTested} onBack={(open) => go(0, open)} />}
       </div>
     </StepsFrame>
   );
@@ -119,8 +127,8 @@ const doer = (s: FlowStep, f: FlowIdea) => { const t = toolById(s.tool); return 
 
 const SCREEN: NewStep = { kind: 'agent', title: 'Screen everyone involved', does: 'Checks sanctions and PEP lists', by: 'screening', stop: 'A match stops it and goes to Financial Crime' };
 
-function Build({ flow, name, text, picks, route, begin, lost, restore, edit, undo, checks, onNext }: {
-  flow: FlowIdea; name: string; text: string; picks: Picks; route: FlowStep[]; begin: (f: FlowIdea, p: Picks, t?: string) => void; lost: number; restore: () => void; edit: Edit; undo?: () => void; checks: CheckRow[]; onNext: () => void;
+function Build({ flow, name, text, picks, route, begin, choose, lost, restore, edit, undo, checks, onNext }: {
+  flow: FlowIdea; name: string; text: string; picks: Picks; route: FlowStep[]; begin: (f: FlowIdea, p: Picks, t?: string) => void; choose: (i: number, j: number) => void; lost: number; restore: () => void; edit: Edit; undo?: () => void; checks: CheckRow[]; onNext: () => void;
 }) {
   const [params] = useSearchParams();
   const [choosing, setChoosing] = useState(false);
@@ -177,7 +185,7 @@ function Build({ flow, name, text, picks, route, begin, lost, restore, edit, und
       <div>
         <h1 className="text-title font-semibold text-balance">What should happen, from start to finish?</h1>
         <div className="mt-5 rounded-2xl border border-line2 bg-card transition-colors focus-within:border-brand">
-          <textarea value={text} onChange={(e) => type(e.target.value)} rows={2} aria-label="What should happen" placeholder="When a customer reports a lost card, block it, check the last payments and send a new card." className="field-sizing-content block min-h-[84px] w-full resize-none rounded-2xl bg-transparent px-5 pt-4 pb-2 text-xl leading-7 outline-none placeholder:text-ink3" />
+          <textarea value={text} onChange={(e) => type(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !bad && onNext()} rows={2} aria-label="What should happen" placeholder="When a customer reports a lost card, block it, check the last payments and send a new card." className="field-sizing-content block min-h-[84px] w-full resize-none rounded-2xl bg-transparent px-5 pt-4 pb-2 text-xl leading-7 outline-none placeholder:text-ink3" />
           {from?.[0] === flow.id && !choosing && <p className="mx-5 mb-2 flex items-center gap-2 text-sm text-ink2"><BookOpen size={14} className="shrink-0 text-ink3" />Read from “{from[1]}”</p>}
           <div className="flex flex-wrap items-center gap-2 px-3 pb-3">
             <Button size="sm" variant="ghost" icon={FileText} aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>Use a written procedure</Button>
@@ -196,13 +204,14 @@ function Build({ flow, name, text, picks, route, begin, lost, restore, edit, und
         </div>
         {lost > 0 && <p role="status" className="rise mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-askwash px-4 py-3 text-ink2"><span className="flex-1">Drawn again, without the {lost === 1 ? 'change' : `${lost} changes`} you made by hand.</span><Button size="sm" icon={Undo2} onClick={restore}>Bring {lost === 1 ? 'it' : 'them'} back</Button></p>}
         {drawn && <div className="rise">
-          <div className="mt-10 flex flex-wrap items-center gap-x-3 gap-y-2"><h2 className="text-xl font-semibold">The route</h2><p aria-live="polite" className="mr-auto text-sm text-ink3">{route.length < 2 ? 'Add the first step.' : `${count(route.length, 'step')}${shapeOf(route) ? `, ${shapeOf(route)}` : ''}. Open a step to change it.`}</p>{route.length > 1 && <Segmented size="sm" label="Show the route as" value={view} onChange={setView} options={[{ value: 'list', label: 'List' }, { value: 'map', label: 'Map' }]} />}<Button size="sm" icon={Undo2} disabled={!undo} onClick={undo} className="h-8">Undo</Button></div>
-          {!empty && asks.length > 0 && <div className="mt-3 border-t border-line">{asks.map(([q, icon, options, i]) => <Choice key={q} icon={icon} title={q} options={options} value={picks[i]} onChange={(j) => picks[i] !== j && begin(flow, picks.map((p, k) => (k === i ? j : p)) as Picks, text)} />)}</div>}
+          <div className="mt-10 flex flex-wrap items-center gap-x-3 gap-y-2"><h2 className="mr-auto text-xl font-semibold">The route</h2>{route.length > 1 && <Segmented size="sm" label="Show the route as" value={view} onChange={setView} options={[{ value: 'list', label: 'List' }, { value: 'map', label: 'Map' }]} />}<Button size="sm" icon={Undo2} disabled={!undo} onClick={undo} className="h-8">Undo</Button></div>
+          <p aria-live="polite" className="mt-1 text-sm text-ink3">{route.length < 2 ? 'Add the first step.' : `${count(route.length, 'step')}${shapeOf(route) ? `, ${shapeOf(route)}` : ''}. Open a step to change it.`}</p>
+          {!empty && asks.length > 0 && <div className="mt-3 border-t border-line">{asks.map(([q, icon, options, i]) => <Choice key={q} icon={icon} title={q} options={options} value={picks[i]} onChange={(j) => picks[i] !== j && choose(i, j)} />)}</div>}
           {view === 'map' && route.length > 1 ? <div className="rise mt-5 rounded-2xl bg-canvas px-4 pt-5 pb-4"><RouteMap route={route} flow={flow} max={540} sel={sel ?? undefined} onSel={show} /><RouteKey route={route} /></div> : <ol aria-label="Route" className="mt-5">
             {groupsOf(route).map((g, k, all) => {
               const n = route.indexOf(g[g.length - 1]), last = k === all.length - 1, x = g[0], only = g.length === 1 && x.when !== undefined;
               return (
-                <li key={x.id}>
+                <li key={x.id} className="rise">
                   {g.length > 1 ? (
                     <div className="rounded-xl border border-line bg-canvas p-2">
                       <p className="flex items-center gap-2 px-2 pt-0.5 pb-2 text-sm font-medium text-info"><Columns2 size={14} />At the same time</p>
@@ -380,7 +389,7 @@ function counts(route: FlowStep[], f: FlowIdea, fixed: boolean) {
   return route.map((s) => { const n = Math.min(left, s.n === undefined ? left : s.n + (fixed && s.id === 'person' ? 1 : 0)); if (s.stop) left -= f.stopped; return n; });
 }
 
-function TestLive({ flow, route, edit, checks, fixed, tested, setTested, onBack }: { flow: FlowIdea; route: FlowStep[]; edit: Edit; checks: CheckRow[]; fixed: boolean; tested: string; setTested: (v: string) => void; onBack: () => void }) {
+function TestLive({ flow, route, edit, checks, fixed, tested, setTested, onBack }: { flow: FlowIdea; route: FlowStep[]; edit: Edit; checks: CheckRow[]; fixed: boolean; tested: string; setTested: (v: string) => void; onBack: (open?: string) => void }) {
   const [pick, setPick] = useState(0);
   const [sent, setSent] = useState(false);
   const bad = checks.filter((c) => !c[0]), now = JSON.stringify(route);
@@ -388,7 +397,7 @@ function TestLive({ flow, route, edit, checks, fixed, tested, setTested, onBack 
   const running = !bad.length && tested !== now;
   useEffect(() => { if (!running) return; const t = window.setTimeout(() => setTested(now), 1100); return () => window.clearTimeout(t); }, [running, now, setTested]);
   if (bad.length) return (
-    <div className="mx-auto max-w-[620px] px-8 pt-20 text-center @max-[720px]/app:px-4"><h1 className="text-title font-semibold text-balance">The route is not ready to test</h1><p className="mt-2 text-ink2">{bad.map((c) => c[2]).join('. ')}.</p><Button variant="primary" className="mt-6" onClick={onBack}>Back to the route</Button></div>
+    <div className="mx-auto max-w-[620px] px-8 pt-20 text-center @max-[720px]/app:px-4"><h1 className="text-title font-semibold text-balance">The route is not ready to test</h1><p className="mt-2 text-ink2">{bad.map((c) => c[2]).join('. ')}.</p><Button variant="primary" className="mt-6" onClick={() => onBack()}>Back to the route</Button></div>
   );
   const n = counts(route, flow, fixed);
   const stopped = route.some((s) => s.stop) ? flow.stopped : 0;
@@ -422,7 +431,7 @@ function TestLive({ flow, route, edit, checks, fixed, tested, setTested, onBack 
               <div className="mt-4 border-t border-line pt-4">
                 <p className="flex items-center gap-2 font-medium"><Lightbulb size={16} className="text-brandink" />Suggested: one new rule</p>
                 <p className="mt-2 flex gap-3 rounded-lg bg-allowwash px-4 py-2"><span className="font-semibold text-allow" aria-label="Added">+</span>{flow.rule}</p>
-                <div className="mt-4 flex flex-wrap gap-2"><Button variant="primary" icon={RefreshCw} onClick={() => edit(withRule(flow, route))}>Add it and test again</Button><Button onClick={onBack}>Change the route myself</Button></div>
+                <div className="mt-4 flex flex-wrap gap-2"><Button variant="primary" icon={RefreshCw} onClick={() => edit(withRule(flow, route))}>Add it and test again</Button><Button onClick={() => onBack(m.at)}>Change the route myself</Button></div>
               </div>
             ) : <p className="mt-4 flex items-center gap-2 border-t border-line pt-4 text-ink2"><Check size={16} className="shrink-0 text-allow" />{fixed ? 'You can go live.' : 'This one does not hold you back.'}</p>}
           </div>}

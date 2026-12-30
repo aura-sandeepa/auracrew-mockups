@@ -1,20 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
-  Bot, Check, CircleCheck, Copy, Cpu, EyeOff, Gauge, Hand, KeyRound, MessageSquareText, Plus, ScanText, ShieldCheck, UserRoundCheck, Wrench, X,
+  Bot, Check, CircleCheck, Copy, Cpu, EyeOff, Gauge, Hand, KeyRound, MessageSquareText, Plus, RefreshCw, ScanText, ShieldCheck, UserRoundCheck, Wrench, X,
 } from 'lucide-react';
-import { addProvider, bringsOf, keyOf, makerOf, PROVIDERS, useModels, type Model, type Provider } from '../catalog';
+import { addProvider, bringsOf, keyOf, makerOf, PROVIDERS, useModels, type Model, type OwnKind, type Provider } from '../catalog';
 import { AGENTS, APPS, agentById } from '../data';
-import { Dialog, ToolCatalog } from '../ui/Catalog';
+import { ToolCatalog } from '../ui/Catalog';
 import { AppTile, Badge, Button, Checkbox, cx, LinkButton, Page, Panel, SearchField, Section, Segmented, Tabs, Toggle, useReveal, useToggle, type Tone } from '../ui/kit';
 import { GateCalls, type GateCall, type GateCheck } from '../ui/Gate';
 import { Seal } from '../ui/Seal';
+import { useScreenState } from '../ui/states';
+import { ConnectionsBody } from './Connections';
 import { UsageBody } from './Control';
+import { ConnectionsEmpty } from './Empty';
 
-/** Three gateways, one shape: a call to a model, a tool or another agent takes the same kind of checks. */
+/** Three gateways, one shape: a call to a model, a tool or another agent takes the same kind of checks. Each has its own place in the sidebar, so the switch is only drawn where the sidebar is not. */
 export function GatewaySwitch({ at }: { at: 'llm' | 'tool' | 'agent' }) {
   const navigate = useNavigate();
-  return <Segmented label="Gateway" value={at} onChange={(g) => navigate(`/${g}-gateway`)} options={([['llm', Cpu, 'Models'], ['tool', Wrench, 'Tools'], ['agent', Bot, 'Agents']] as const).map(([value, Icon, label]) => ({ value, label: <><Icon size={14} />{label}</> }))} />;
+  return <div className="hidden @max-[720px]/app:block"><Segmented label="Gateway" value={at} onChange={(g) => navigate(`/${g}-gateway`)} options={([['llm', Cpu, 'Models'], ['tool', Wrench, 'Tools'], ['agent', Bot, 'Agents']] as const).map(([value, Icon, label]) => ({ value, label: <><Icon size={14} />{label}</> }))} /></div>;
 }
 
 /* ── Tool gateway ── */
@@ -142,14 +145,16 @@ function ToolList({ draft, setDraft }: { draft: Draft; setDraft: (d: Draft) => v
 }
 
 export function ToolGateway() {
-  const { tab = 'catalog' } = useParams();
-  const connect = useSearchParams()[0].get('connect') ?? undefined, add = useSearchParams()[0].get('add') as 'mcp' | 'api' | null;
+  const { tab = 'connections' } = useParams();
+  const connect = useSearchParams()[0].get('connect') ?? undefined, add = (useSearchParams()[0].get('add') as OwnKind | null) ?? undefined;
   const navigate = useNavigate();
   const [draft, setDraft] = useState<Draft>({ tools: GATE_TOOLS, sent: false });
+  const { state } = useScreenState();
+  if (tab === 'connections' && state === 'empty') return <ConnectionsEmpty />;
   return (
-    <Page title="Tool gateway" sub="What agents may do in your systems." actions={<GatewaySwitch at="tool" />}
-      tabs={<Tabs value={tab} onChange={(t) => navigate(`/tool-gateway/${t}`)} items={[{ id: 'catalog', label: 'All tools' }, { id: 'tools', label: 'Limits' }, { id: 'calls', label: 'Calls' }, { id: 'apps', label: 'Apps and keys' }]} />}>
-      {tab === 'catalog' ? <ToolCatalog connect={connect} add={add ?? undefined} /> : tab === 'tools' ? <ToolList draft={draft} setDraft={setDraft} /> : tab === 'apps' ? <Apps /> : <GateCalls checks={TOOL_CHECKS} calls={TOOL_CALLS} from={['139,015', 'calls tried']} to={['137,665', 'went straight through']} renderGo={(g) => <LinkButton to={g.to} variant="primary">{g.label}</LinkButton>} />}
+    <Page title="Tool gateway" sub="Your systems, and what agents may do in them." actions={<GatewaySwitch at="tool" />}
+      tabs={<Tabs value={tab} onChange={(t) => navigate(`/tool-gateway/${t}`)} items={[{ id: 'connections', label: 'Connections' }, { id: 'catalog', label: 'All tools' }, { id: 'tools', label: 'Limits' }, { id: 'calls', label: 'Calls' }, { id: 'apps', label: 'Apps and keys' }]} />}>
+      {tab === 'connections' ? <ConnectionsBody add={add} /> : tab === 'catalog' ? <ToolCatalog connect={connect} add={add} /> : tab === 'tools' ? <ToolList draft={draft} setDraft={setDraft} /> : tab === 'apps' ? <Apps /> : <GateCalls checks={TOOL_CHECKS} calls={TOOL_CALLS} from={['139,015', 'calls tried']} to={['137,665', 'went straight through']} renderGo={(g) => <LinkButton to={g.to} variant="primary">{g.label}</LinkButton>} />}
     </Page>
   );
 }
@@ -182,31 +187,96 @@ const LLM_CALLS: GateCall[] = [
 ];
 
 const WORK_KINDS: [string, string, string, string, string][] = [['Decisions', 'Weighs evidence, writes answers people act on', 'Claude Opus 5.6', 'Claude Sonnet 5.6', '45%'], ['Reading and writing', 'Documents, emails and summaries', 'Claude Sonnet 5.6', 'Claude Opus 5.6', '51%'], ['Simple steps', 'Sorts, extracts, checks format', 'Claude Haiku 5.5', 'Claude Sonnet 5.6', '4%']];
+const ROUTES = WORK_KINDS.map((x): [string, string] => [x[2], x[3]]);
 type Shown = 'all' | 'on' | 'add' | 'blocked';
+const field = 'mt-1 h-9 w-full rounded-lg border border-line2 bg-surface px-3 text-base font-medium text-ink outline-none focus:border-brand';
+
+/** Who can send a request, for trying one. Tokens in millions, this month. */
+const CALLERS: { id: string; name: string; used?: number; of?: number; stop?: string }[] = [
+  { id: 'credit-memo', name: 'Credit Memo', used: 96, of: 150 },
+  { id: 'aml-triage', name: 'AML Triage', used: 148, of: 170 },
+  { id: 'collections', name: 'Early Collections', stop: 'It is paused since 08:15' },
+  { id: 'treasury', name: 'Treasury add-in, an app', stop: 'Its key ran out on 15 December' },
+];
+const HIDE_FIRST: Record<string, string> = { Customer: 'Personal, card and account numbers hidden first', Internal: 'Staff names hidden first', Public: 'Nothing to hide' };
+
+/** The same idea as trying a call in the Tool gateway: pick who asks and for what, and see where it goes. */
+function TryRequest({ routes, models }: { routes: [string, string][]; models: Model[] }) {
+  const [who, setWho] = useState(CALLERS[0].id), [kind, setKind] = useState(0), [data, setData] = useState('Customer');
+  const c = CALLERS.find((x) => x.id === who)!, [first, backup] = routes[kind];
+  const m = models.find((x) => x.name === first);
+  const near = !c.stop && (c.used ?? 0) / (c.of ?? 1) > 0.85;
+  const facts = m && !c.stop ? [`${m.where}, ${PROVIDERS.find((p) => p.id === m.from)!.name}`, `If it is down: ${backup}`, HIDE_FIRST[data], `${c.used}M of ${c.of}M tokens used this month`] : [];
+  return (
+    <div className="h-fit rounded-xl bg-canvas px-4 py-4">
+      <h3 className="font-semibold">Try a request</h3>
+      <div className="mt-2 grid grid-cols-2 gap-3">
+        <label className="col-span-2 block text-sm text-ink3">From<select value={who} onChange={(e) => setWho(e.target.value)} className={field}>{CALLERS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+        <label className="block text-sm text-ink3">Kind of work<select value={kind} onChange={(e) => setKind(Number(e.target.value))} className={field}>{WORK_KINDS.map((x, i) => <option key={x[0]} value={i}>{x[0]}</option>)}</select></label>
+        <label className="block text-sm text-ink3">Data<select value={data} onChange={(e) => setData(e.target.value)} className={field}>{Object.keys(HIDE_FIRST).map((x) => <option key={x}>{x}</option>)}</select></label>
+      </div>
+      <div aria-live="polite" className="mt-3 min-h-[112px]">
+        {facts.length ? <>
+          <p className="flex items-center gap-1.5 font-semibold text-allow"><Check size={16} />Goes to {first}</p>
+          <ul className="num mt-1 space-y-0.5 text-sm text-ink2">{facts.map((x, i) => <li key={x} className={cx(i === 3 && near && 'font-medium text-ask')}>{x}</li>)}</ul>
+        </> : <>
+          <p className="flex items-center gap-1.5 font-semibold text-never"><X size={16} />Refused</p>
+          <p className="mt-1 text-sm text-ink2">{c.stop ?? 'No approved model for this work'}</p>
+        </>}
+      </div>
+    </div>
+  );
+}
+
 function Models() {
   const [said, setSaid] = useState<Partial<Record<string, 'on' | 'asked' | 'refused'>>>({});
   const [show, setShow] = useState<Shown>('all');
-  const from = useSearchParams()[0].get('connect');
-  const [ask, setAsk] = useState<Model>();
-  const [join, setJoin] = useState<Provider | undefined>(() => PROVIDERS.find((p) => p.id === from));
+  const from = useSearchParams()[0].get('connect'), want = useSearchParams()[0].get('add') ?? undefined;
+  const [ask, setAsk] = useState(want);
+  const [join, setJoin] = useState(() => PROVIDERS.find((p) => p.id === from)?.id);
   const { models: MODELS, providers } = useModels();
   const eu = useToggle(true);
+  const [routes, setRoutes] = useState(ROUTES), [sent, setSent] = useState(false);
   const stateOf = (m: Model) => (eu.on && m.where === 'Outside the EU' ? 'blocked' : said[keyOf(m)] ?? m.state);
   const group = (m: Model): Shown => { const s = stateOf(m); return s === 'on' ? 'on' : s === 'blocked' || s === 'refused' ? 'blocked' : 'add'; };
   const n = (g: Shown) => MODELS.filter((m) => g === 'all' || group(m) === g).length;
-  const approved = [...new Set(MODELS.filter((m) => stateOf(m) === 'on').map((m) => m.name))], glm = MODELS.find((m) => m.name === 'GLM-5.3')!;
+  const live = MODELS.filter((m) => stateOf(m) === 'on'), approved = [...new Set(live.map((m) => m.name))], glm = MODELS.find((m) => m.name === 'GLM-5.3')!;
   const say = (m: Model, x: 'on' | 'asked' | 'refused') => setSaid({ ...said, [keyOf(m)]: x });
   const uses = (m: Model) => AGENTS.filter((x) => m.from === 'bedrock' && x.model === m.name && x.status !== 'draft');
-  const select = 'mt-1 h-9 w-full rounded-lg border border-line2 bg-surface px-3 text-base font-medium text-ink outline-none focus:border-brand';
+  const joining = PROVIDERS.find((p) => p.id === join);
+  const moved = routes.filter((r, i) => r[0] !== ROUTES[i][0] || r[1] !== ROUTES[i][1]).length;
   return (
     <>
       <Section title="Where your models come from" className="mb-10">
         <ul className="grid grid-cols-4 gap-3 @max-[1180px]/app:grid-cols-2 @max-[720px]/app:grid-cols-1">{PROVIDERS.map((p) => {
           const where = p.since ?? providers[p.id], count = MODELS.filter((m) => m.from === p.id).length;
-          const inside = <><AppTile of={p} size={32} /><span className="min-w-0 flex-1"><span className="block truncate font-medium">{p.name}</span>{where ? <span className="num block truncate text-sm text-ink3">{count === 1 ? '1 model' : `${count} models`}</span> : <span className="block text-sm font-medium text-brandink">Connect</span>}</span>{where ? <Check size={16} aria-label="Connected" className="shrink-0 text-allow" /> : <Plus size={16} className="shrink-0 text-ink3" />}</>;
-          return <li key={p.id} title={where ? `Runs in ${where}` : p.how}>{where ? <div className="flex items-center gap-3 rounded-xl border border-line2 bg-card px-4 py-3">{inside}</div> : <button type="button" onClick={() => setJoin(p)} className="flex w-full items-center gap-3 rounded-xl border border-dashed border-line2 px-4 py-3 text-left hover:border-brand hover:bg-sunken">{inside}</button>}</li>;
+          const inside = <><AppTile of={p} size={32} /><span className="min-w-0 flex-1"><span className="block truncate font-medium">{p.name}</span>{where ? <span className="num block truncate text-sm text-ink3">{count === 1 ? '1 model' : `${count} models`}</span> : <span className="block text-sm font-medium text-brandink">{join === p.id ? 'Close' : 'Connect'}</span>}</span>{where ? <Check size={16} aria-label="Connected" className="shrink-0 text-allow" /> : <Plus size={16} className={cx('shrink-0 text-ink3 transition-transform duration-200', join === p.id && 'rotate-45')} />}</>;
+          return <li key={p.id} title={where ? `Runs in ${where}` : p.how}>{where ? <div className="flex items-center gap-3 rounded-xl border border-line2 bg-card px-4 py-3">{inside}</div> : <button type="button" aria-expanded={join === p.id} onClick={() => setJoin(join === p.id ? undefined : p.id)} className={cx('flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition-colors', join === p.id ? 'border-brand bg-brandwash' : 'border-dashed border-line2 hover:border-brand hover:bg-sunken')}>{inside}</button>}</li>;
         })}</ul>
+        {joining && <JoinInline key={joining.id} p={joining} onClose={() => setJoin(undefined)} />}
       </Section>
+
+      <Section title="Which model does what" className="mb-10">
+        <div className="grid grid-cols-[minmax(0,1fr)_340px] gap-8 @max-[1180px]/app:grid-cols-1">
+          <div>
+            <div className="rounded-xl border border-line bg-card">
+              {WORK_KINDS.map(([name, does, , , share], i) => (
+                <div key={name} className={cx('grid grid-cols-[minmax(0,1fr)_170px_170px_56px] items-end gap-4 px-5 py-4 @max-[900px]/app:grid-cols-2', i > 0 && 'border-t border-line')}>
+                  <div className="self-center @max-[900px]/app:col-span-2"><p className="font-semibold">{name}</p><p className="text-sm text-ink3">{does}</p></div>
+                  {(['First choice', 'If it is down'] as const).map((l, j) => <label key={l} className="text-sm text-ink3">{l}<select value={routes[i][j]} onChange={(e) => { setSent(false); setRoutes(routes.map((r, k): [string, string] => (k !== i ? r : j === 0 ? [e.target.value, r[1]] : [r[0], e.target.value]))); }} className={field}>{approved.map((x) => <option key={x}>{x}</option>)}</select></label>)}
+                  <span className="num self-center text-right text-ink2 @max-[900px]/app:col-span-2 @max-[900px]/app:text-left">{share}<span className="block text-sm text-ink3">of tokens</span></span>
+                </div>
+              ))}
+            </div>
+            {moved > 0 ? <div role="status" className="rise mt-3 flex flex-wrap items-center gap-3 rounded-xl bg-askwash px-4 py-3">
+              {sent ? <><CircleCheck size={20} className="shrink-0 text-allow" /><span className="min-w-0 flex-1 font-medium">Sent to Anders Rehn</span><Button size="sm" onClick={() => setSent(false)}>Take it back</Button></>
+                : <><span className="min-w-0 flex-1 basis-56"><b className="font-medium">Every agent doing this work changes model.</b> <span className="text-ink2">Tested on past tasks first.</span></span><Button size="sm" variant="primary" onClick={() => setSent(true)}>Send for review</Button><Button size="sm" onClick={() => setRoutes(ROUTES)}>Undo</Button></>}
+            </div> : <p className="mt-3 text-sm text-ink3">Agents name the kind of work, never a model.</p>}
+          </div>
+          <TryRequest routes={routes} models={live} />
+        </div>
+      </Section>
+
       <h2 className="mb-3 text-lg font-semibold">Every model</h2>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Segmented size="sm" label="Show" value={show} onChange={setShow} options={([['all', 'All'], ['on', 'Approved'], ['add', 'You can add'], ['blocked', 'Blocked']] as const).map(([v, l]) => ({ value: v, label: <>{l}<span className="num text-ink2">{n(v)}</span></> }))} />
@@ -220,76 +290,65 @@ function Models() {
       )}
       <ul className="border-b border-line">
         {MODELS.filter((m) => show === 'all' || group(m) === show).map((m) => {
-          const s = stateOf(m), by = uses(m);
+          const s = stateOf(m), by = uses(m), asking = ask === keyOf(m) && s === 'ready';
           return (
-            <li key={keyOf(m)} className="grid grid-cols-[minmax(0,1.1fr)_minmax(0,1.1fr)_minmax(0,1fr)_132px_104px] items-center gap-4 border-t border-line py-3 @max-[900px]/app:grid-cols-[minmax(0,1fr)_auto]">
+            <li key={keyOf(m)} className="grid grid-cols-[minmax(0,1.1fr)_minmax(0,1.1fr)_minmax(0,1fr)_132px_104px] items-center gap-x-4 border-t border-line py-3 @max-[900px]/app:grid-cols-[minmax(0,1fr)_auto]">
               <span className="flex min-w-0 items-center gap-3"><AppTile of={makerOf(m.maker)} size={30} /><span className="min-w-0"><span className={cx('block font-medium', s === 'blocked' && 'text-ink2')}>{m.name}</span><span className="block truncate text-sm text-ink3">{m.maker}</span></span></span>
               <span className="text-ink2 @max-[900px]/app:hidden">{m.good}</span>
               <span className="min-w-0 @max-[900px]/app:hidden"><span className="block">{m.where}</span><span className="block truncate text-sm text-ink3">{PROVIDERS.find((p) => p.id === m.from)!.name}</span></span>
               <span className="@max-[900px]/app:hidden">{by.length > 0 ? <span className="flex items-center gap-2"><span className="flex -space-x-1.5">{by.slice(0, 3).map((x) => <span key={x.id} title={x.name}><Seal name={x.name} hue={x.hue} size={22} /></span>)}</span><span className="num text-sm text-ink3">{by.length === 1 ? '1 agent' : `${by.length} agents`}</span></span> : <span className="text-sm text-ink3">Not used</span>}</span>
-              <span className="text-right">{s === 'ready' ? <Button size="sm" aria-label={`Add ${m.name}`} onClick={() => setAsk(m)}>Add</Button> : s === 'on' ? <Badge tone="allow">Approved</Badge> : s === 'asked' ? <Badge tone="ask">Waiting</Badge> : <Badge tone="never">{s === 'blocked' ? 'Blocked' : 'Refused'}</Badge>}</span>
+              <span className="text-right">{s === 'ready' ? <Button size="sm" aria-expanded={asking} aria-label={`Add ${m.name}`} onClick={() => setAsk(asking ? undefined : keyOf(m))}>{asking ? 'Close' : 'Add'}</Button> : s === 'on' ? <Badge tone="allow">Approved</Badge> : s === 'asked' ? <Badge tone="ask">Waiting</Badge> : <Badge tone="never">{s === 'blocked' ? 'Blocked' : 'Refused'}</Badge>}</span>
+              {asking && <AskInline onClose={() => setAsk(undefined)} onSend={() => { say(m, 'asked'); setAsk(undefined); }} />}
             </li>
           );
         })}
         {!n(show) && <li className="border-t border-line py-8 text-center text-ink3">Nothing here.</li>}
       </ul>
       {eu.on && <p className="mt-3 text-sm text-ink3">Blocked models run outside the EU.</p>}
-
-      <Section title="Which model does what" className="mt-10">
-        <div className="rounded-xl border border-line bg-card">
-          {WORK_KINDS.map(([n, s, a, b, share], i) => (
-            <div key={n} className={cx('grid grid-cols-[minmax(0,1fr)_200px_200px_64px] items-end gap-4 px-5 py-4 @max-[900px]/app:grid-cols-2', i > 0 && 'border-t border-line')}>
-              <div className="self-center @max-[900px]/app:col-span-2"><p className="font-semibold">{n}</p><p className="text-sm text-ink3">{s}</p></div>
-              {([['First choice', a], ['If it is down', b]] as const).map(([l, d]) => <label key={l} className="text-sm text-ink3">{l}<select defaultValue={d} className={select}>{approved.map((x) => <option key={x}>{x}</option>)}</select></label>)}
-              <span className="num self-center text-right text-ink2 @max-[900px]/app:col-span-2 @max-[900px]/app:text-left">{share}<span className="block text-sm text-ink3">of tokens</span></span>
-            </div>
-          ))}
-        </div>
-      </Section>
-      {join && <JoinProvider p={join} onClose={() => setJoin(undefined)} />}
-      {ask && <AskForModel model={ask} onClose={() => setAsk(undefined)} onSend={() => { say(ask, 'asked'); setAsk(undefined); }} />}
     </>
   );
 }
 
-function JoinProvider({ p, onClose }: { p: Provider; onClose: () => void }) {
-  const [eu, setEu] = useState(true), [trying, setTrying] = useState(false);
+/** Connecting a provider, under its tile: the key, where it may run, and what comes with it. */
+function JoinInline({ p, onClose }: { p: Provider; onClose: () => void }) {
+  const [eu, setEu] = useState(true), [state, setState] = useState<'ask' | 'trying' | 'done'>('ask');
   const timer = useRef(0);
   useEffect(() => () => window.clearTimeout(timer.current), []);
-  const go = () => { setTrying(true); timer.current = window.setTimeout(() => { addProvider(p.id, eu ? 'In the EU' : 'Outside the EU'); onClose(); }, 900); };
+  const gets = bringsOf(p.id);
+  const go = () => { setState('trying'); timer.current = window.setTimeout(() => { addProvider(p.id, eu ? 'In the EU' : 'Outside the EU'); setState('done'); timer.current = window.setTimeout(onClose, 1200); }, 900); };
   const input = 'mt-1 block h-9 w-full rounded-lg border border-line2 bg-surface px-3 font-mono text-sm text-ink outline-none focus:border-brand';
+  if (state === 'done') return <p role="status" className="rise mt-3 flex items-center justify-center gap-2 rounded-xl bg-allowwash px-5 py-8 font-medium text-allow"><CircleCheck size={20} />{p.name} is connected. {gets.length === 1 ? '1 model' : `${gets.length} models`} to add below.</p>;
   return (
-    <Dialog label={`Connect ${p.name}`} onClose={onClose}>
-      <div className="scroll px-6 pt-5 pb-6">
-        <div className="flex items-center gap-3"><AppTile of={p} size={40} /><div><h2 className="text-xl leading-6 font-semibold">Connect {p.name}</h2><p className="text-ink3">{p.how}</p></div></div>
-        {p.id === 'other' && <label className="mt-5 block text-sm text-ink3">Address<input defaultValue="https://models.nordhaven.example/v1" className={input} /></label>}
-        <label className="mt-5 block text-sm text-ink3">{p.id === 'other' ? 'Key' : p.needs}<input defaultValue="example-for-the-mockup" className={input} /></label>
-        <h3 className="mt-5 mb-2 font-semibold">Where does your contract let it run?</h3>
+    <div className="rise mt-3 grid grid-cols-2 gap-x-10 gap-y-5 rounded-xl border border-line2 bg-card px-5 py-5 @max-[900px]/app:grid-cols-1">
+      <div>
+        <h3 className="text-lg font-semibold">Connect {p.name}</h3>
+        <p className="text-sm text-ink3">{p.how}</p>
+        {p.id === 'other' && <label className="mt-4 block text-sm text-ink3">Address<input defaultValue="https://models.nordhaven.example/v1" className={input} /></label>}
+        <label className="mt-4 block text-sm text-ink3">{p.id === 'other' ? 'Key' : p.needs}<input defaultValue="example-for-the-mockup" className={input} /></label>
+        <p className="mt-4 mb-2 font-medium">Where does your contract let it run?</p>
         <Segmented size="sm" label="Where it runs" value={eu ? 'eu' : 'any'} onChange={(x) => setEu(x === 'eu')} options={[{ value: 'eu', label: 'Only in the EU' }, { value: 'any', label: 'Anywhere' }]} />
         <p className="mt-2 text-sm text-ink3">{eu ? 'Its models can be added for customer data.' : 'Blocked while customer data stays in the EU.'}</p>
-        <h3 className="mt-5 mb-1 font-semibold">What you get</h3>
-        <ul className="border-t border-line">{bringsOf(p.id).map(([n, , good]) => <li key={n} className="flex justify-between gap-4 border-b border-line py-2"><span className="font-medium">{n}</span><span className="text-right text-ink3">{good}</span></li>)}</ul>
-        <div className="mt-5 flex gap-2"><Button variant="primary" className="flex-1" disabled={trying} onClick={go}>{trying ? 'Signing in' : 'Connect'}</Button><Button onClick={onClose}>Cancel</Button></div>
+        <div className="mt-5 flex gap-2"><Button variant="primary" disabled={state === 'trying'} onClick={go}>{state === 'trying' ? <><RefreshCw size={16} className="animate-spin motion-reduce:animate-none" />Signing in</> : 'Connect'}</Button><Button disabled={state === 'trying'} onClick={onClose}>Cancel</Button></div>
       </div>
-    </Dialog>
+      <div>
+        <h3 className="mb-1 font-medium">What you get</h3>
+        <ul className="border-t border-line">{gets.map(([name, , good]) => <li key={name} className="flex justify-between gap-4 border-b border-line py-2"><span className="font-medium">{name}</span><span className="text-right text-ink3">{good}</span></li>)}</ul>
+        <p className="mt-3 text-sm text-ink3">A model still needs approval before an agent uses it.</p>
+      </div>
+    </div>
   );
 }
 
-function AskForModel({ model, onClose, onSend }: { model: Model; onClose: () => void; onSend: () => void }) {
+/** Asking for a model, on its own row: two answers and it goes to Risk. */
+function AskInline({ onClose, onSend }: { onClose: () => void; onSend: () => void }) {
   const [data, setData] = useState('Internal'), [work, setWork] = useState('Reading and writing');
-  const facts: [string, string][] = [['Good at', model.good], ['Runs in', `${model.where}, ${PROVIDERS.find((p) => p.id === model.from)!.name}`], ['Keeps your data', 'No']];
   return (
-    <Dialog label={`Add ${model.name}`} onClose={onClose}>
-      <div className="scroll px-6 pt-5 pb-6">
-        <h2 className="text-xl font-semibold">Add {model.name}</h2>
-        <dl className="mt-3 border-t border-line">{facts.map(([k, x]) => <div key={k} className="flex justify-between gap-4 border-b border-line py-2"><dt className="text-ink3">{k}</dt><dd className="text-right">{x}</dd></div>)}</dl>
-        <h3 className="mt-5 mb-2 font-semibold">What may it see?</h3>
-        <Segmented size="sm" label="What may it see?" value={data} onChange={setData} options={['Public', 'Internal', 'Customer'].map((x) => ({ value: x, label: `${x} data` }))} />
-        <label className="mt-5 block font-semibold">What is it for?<select value={work} onChange={(e) => setWork(e.target.value)} className="mt-2 h-9 w-full rounded-lg border border-line2 bg-surface px-3 text-base font-normal text-ink outline-none focus:border-brand">{WORK_KINDS.map((x) => <option key={x[0]}>{x[0]}</option>)}</select></label>
-        <p className="mt-4 text-sm text-ink3">It is tried on your test set first. Then {data === 'Customer' ? 'Risk and Compliance decide' : 'Risk decides'}.</p>
-        <div className="mt-5 flex gap-2"><Button variant="primary" className="flex-1" onClick={onSend}>Ask for approval</Button><Button onClick={onClose}>Cancel</Button></div>
-      </div>
-    </Dialog>
+    <div className="rise col-span-full mt-3 flex flex-wrap items-end gap-x-6 gap-y-3 rounded-xl bg-canvas px-4 py-4">
+      <div><p className="mb-1.5 text-sm text-ink3">What may it see?</p><Segmented size="sm" label="What may it see?" value={data} onChange={setData} options={['Public', 'Internal', 'Customer'].map((x) => ({ value: x, label: `${x} data` }))} /></div>
+      <label className="block text-sm text-ink3">What is it for?<select value={work} onChange={(e) => setWork(e.target.value)} className="mt-1.5 block h-8 rounded-lg border border-line2 bg-surface px-2 text-base text-ink outline-none focus:border-brand">{WORK_KINDS.map((x) => <option key={x[0]}>{x[0]}</option>)}</select></label>
+      <div className="ml-auto flex gap-2"><Button variant="primary" onClick={onSend}>Ask for approval</Button><Button onClick={onClose}>Cancel</Button></div>
+      <p className="basis-full text-sm text-ink3">Tried on your test set first. Then {data === 'Customer' ? 'Risk and Compliance decide' : 'Risk decides'}.</p>
+    </div>
   );
 }
 
@@ -298,7 +357,7 @@ export function LlmGateway() {
   const navigate = useNavigate();
   return (
     <Page title="LLM gateway" sub="Which models agents may use, and their budgets." actions={<GatewaySwitch at="llm" />}
-      tabs={<Tabs value={tab} onChange={(t) => navigate(`/llm-gateway/${t}`)} items={[{ id: 'models', label: 'All models' }, { id: 'budgets', label: 'Budgets' }, { id: 'calls', label: 'Calls' }, { id: 'apps', label: 'Apps and keys' }]} />}>
+      tabs={<Tabs value={tab} onChange={(t) => navigate(`/llm-gateway/${t}`)} items={[{ id: 'models', label: 'Models' }, { id: 'budgets', label: 'Budgets' }, { id: 'calls', label: 'Calls' }, { id: 'apps', label: 'Apps and keys' }]} />}>
       {tab === 'models' ? <Models /> : tab === 'budgets' ? <UsageBody /> : tab === 'apps' ? <Apps /> : <GateCalls checks={LLM_CHECKS} calls={LLM_CALLS} from={['241,380', 'requests']} to={['241,314', 'answered']} renderGo={(g) => <LinkButton to={g.to} variant="primary">{g.label}</LinkButton>} />}
     </Page>
   );

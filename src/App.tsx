@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Link, Navigate, Route, Routes, useParams } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { Shell } from './ui/Shell';
 import { Home } from './screens/Home';
 import { InboxScreen } from './screens/Inbox';
@@ -10,7 +10,7 @@ import { NewAgent } from './screens/NewAgent';
 import { NewFlow } from './screens/NewFlow';
 import { AgentScreen } from './screens/Agent';
 import { SmartFlowsScreen, Studio } from './screens/SmartFlows';
-import { ConnectionScreen, ConnectionsScreen } from './screens/Connections';
+import { ConnectionScreen } from './screens/Connections';
 import { KnowledgeScreen, SkillsScreen } from './screens/Context';
 import { ArtifactScreen, ArtifactsScreen, BrowserScreen } from './screens/Artifacts';
 import { KnowledgeNew } from './screens/KnowledgeNew';
@@ -24,6 +24,11 @@ import { SettingsScreen } from './screens/Settings';
 
 /** Pages that became a tab somewhere else. */
 const MOVED = { '/atlas': '/governance/map', '/guardrails': '/governance/guardrails', '/evaluations': '/monitoring/quality', '/usage': '/llm-gateway/budgets', '/settings/models': '/llm-gateway/models' };
+
+/** Connections are the first page of the Tool gateway. An old address keeps what came after the question mark. */
+function Moved({ to }: { to: string }) {
+  return <Navigate to={to + useLocation().search} replace />;
+}
 
 /** Only one agent and one SmartFlow are drawn. Any other shows that one's content, and says so. */
 function Example({ drawn, name, to, children }: { drawn: string; name: string; to: string; children: ReactNode }) {
@@ -53,7 +58,7 @@ export function App() {
         <Route path="/smartflows/new" element={<Navigate to="/smartflows/new/build" replace />} />
         <Route path="/smartflows/new/:step" element={<NewFlow />} />
         <Route path="/smartflows/:id" element={<Example drawn="sme-credit" name="SME credit decision" to="/smartflows/sme-credit"><Studio /></Example>} />
-        <Route path="/connections" element={<ConnectionsScreen />} />
+        <Route path="/connections" element={<Moved to="/tool-gateway/connections" />} />
         <Route path="/connections/:id" element={<ConnectionScreen />} />
         <Route path="/skills" element={<SkillsScreen />} />
         <Route path="/knowledge" element={<KnowledgeScreen />} />
@@ -67,7 +72,7 @@ export function App() {
         <Route path="/monitoring" element={<Navigate to="/monitoring/now" replace />} />
         <Route path="/monitoring/run" element={<RunScreen />} />
         <Route path="/monitoring/:tab" element={<Monitoring />} />
-        <Route path="/tool-gateway" element={<Navigate to="/tool-gateway/catalog" replace />} />
+        <Route path="/tool-gateway" element={<Navigate to="/tool-gateway/connections" replace />} />
         <Route path="/tool-gateway/:tab" element={<ToolGateway />} />
         <Route path="/llm-gateway" element={<Navigate to="/llm-gateway/models" replace />} />
         <Route path="/llm-gateway/:tab" element={<LlmGateway />} />

@@ -91,7 +91,7 @@ function Now() {
           <div className="flex items-center gap-3"><Seal name={a.name} hue={a.hue} size={48} working={a.status === 'working'} /><div><h2 className="text-lg font-semibold">{a.name}</h2><Status status={a.status} /></div></div>
           {point ? <p className="mt-4 rounded-xl bg-canvas px-4 py-3"><b className="num font-medium">{clock(HOURS[hour!])} to {clock((HOURS[hour!] + 1) % 24)}</b><span className="num block text-ink2">{point.n} finished, {point.held ?? 0} asked a person, {point.bad ?? 0} went wrong</span></p> : null}
           <dl className="num mt-4 border-t border-line">{([['Finished', done.toLocaleString('en')], ['Asked a person', held], ['Went wrong', bad], ['Tests passed', `${a.pass}%`], ['Tokens, 30 days', `${a.tokens}M`]] as const).map(([k, v]) => <div key={k} className="flex justify-between border-b border-line py-2"><dt className="text-ink3">{k}</dt><dd className="font-medium">{v}</dd></div>)}</dl>
-          <div className="mt-4 flex flex-col items-start gap-2">{(sel === 'collections' || sel === 'credit-memo') && <MoreLink to={sel === 'collections' ? '/monitoring/run' : '/monitoring/run?id=fjordline'}>Open the latest run</MoreLink>}<MoreLink to={`/agents/${sel}/overview`}>Open agent</MoreLink></div>
+          <div className="mt-4 flex flex-col items-start gap-2">{(sel === 'collections' || sel === 'credit-memo') && <MoreLink to={sel === 'collections' ? '/monitoring/run' : '/monitoring/run?id=fjordline'}>Open the latest run</MoreLink>}<MoreLink to={`/agents/${sel}/tests`}>Open its tests</MoreLink></div>
         </aside>
       </div>
     </>

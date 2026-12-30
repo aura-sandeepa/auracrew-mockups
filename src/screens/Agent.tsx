@@ -1,11 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Check, Pause, Play, Sparkles, X } from 'lucide-react';
+import { Check, Pause, Play, RefreshCw, X } from 'lucide-react';
 import { APPS, MANDATE_TOOLS, MEMO_TASKS, agentById, type Agent, type Mode, type Tool } from '../data';
 import { AppTile, Badge, Button, cx, LegendKey, LinkButton, MandateStrip, Panel, Person, Risk, Section, Segmented, Stat, Status, Tabs, Toggle } from '../ui/kit';
 import { Columns } from '../ui/charts';
 import { AgentMap, memoSetup, PARTS, PartPanel, type Part } from '../ui/AgentMap';
 import { Seal } from '../ui/Seal';
+import { AgentGovernance, AgentTests } from './AgentChecks';
 
 export function AgentScreen() {
   const { id = '', tab = 'overview' } = useParams();
@@ -21,15 +22,15 @@ export function AgentScreen() {
             <h1 className="text-title font-semibold">{a.name}</h1>
             <p className="text-ink2">{a.does}</p>
             <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink3">
-              <Status status={paused ? 'paused' : a.status} /><Risk level={a.risk} word /><span>{a.version}, live</span><span className="flex items-center gap-1.5"><Person name={a.owner} size={18} />{a.owner}</span>
+              <Status status={paused ? 'paused' : a.status} /><Link to={`/agents/${a.id}/governance`} title="What its risk level asks for" className="rounded hover:opacity-80"><Risk level={a.risk} word /></Link><span>{a.version}, live</span><span className="flex items-center gap-1.5"><Person name={a.owner} size={18} />{a.owner}</span>
             </div>
           </div>
           <div className="flex gap-2"><Button icon={paused ? Play : Pause} onClick={() => setPaused(!paused)}>{paused ? 'Resume' : 'Pause'}</Button><LinkButton to="/tasks/fjordline" variant="primary">Give it a task</LinkButton></div>
         </header>
         <div className="mt-4 mb-6 border-b border-line">
-          <Tabs value={tab} onChange={(t) => navigate(`/agents/${a.id}/${t}`)} items={[{ id: 'overview', label: 'Overview' }, { id: 'mandate', label: 'Mandate' }, { id: 'performance', label: 'Performance' }, { id: 'improve', label: 'Improve', count: 3 }, { id: 'tasks', label: 'Tasks' }, { id: 'access', label: 'Access' }]} />
+          <Tabs value={tab} onChange={(t) => navigate(`/agents/${a.id}/${t}`)} items={[{ id: 'overview', label: 'Overview' }, { id: 'mandate', label: 'Mandate' }, { id: 'tests', label: 'Tests' }, { id: 'governance', label: 'Governance' }, { id: 'performance', label: 'Performance' }, { id: 'improve', label: 'Improve', count: 3 }, { id: 'tasks', label: 'Tasks' }, { id: 'access', label: 'Access' }]} />
         </div>
-        {tab === 'mandate' ? <Mandate a={a} /> : tab === 'performance' ? <Performance a={a} /> : tab === 'improve' ? <Improve /> : tab === 'tasks' ? <AgentTasks a={a} /> : tab === 'access' ? <Access a={a} /> : <Overview a={a} />}
+        {tab === 'mandate' ? <Mandate a={a} /> : tab === 'tests' ? <AgentTests a={a} /> : tab === 'governance' ? <AgentGovernance a={a} /> : tab === 'performance' ? <Performance a={a} /> : tab === 'improve' ? <Improve /> : tab === 'tasks' ? <AgentTasks a={a} /> : tab === 'access' ? <Access a={a} /> : <Overview a={a} />}
       </div>
     </div>
   );
@@ -101,7 +102,7 @@ function Mandate({ a }: { a: Agent }) {
           <ul className="mt-2 space-y-2 text-ink2">
             {['Stops if a sanctions check is missing', 'Hides personal numbers from the model', 'Pauses after 3 failed calls in a row'].map((x) => <li key={x} className="flex gap-2"><Check size={16} className="mt-0.5 shrink-0 text-allow" />{x}</li>)}
           </ul>
-          <Link to="/governance/guardrails" className="mt-2 inline-block text-sm font-medium text-brandink hover:underline">Set for all agents in Governance</Link>
+          <Link to={`/agents/${a.id}/governance`} className="mt-2 inline-block text-sm font-medium text-brandink hover:underline">Everything it is held to</Link>
         </section>
         <section className="border-t border-line pt-5">
           <Button variant="primary" className="w-full" disabled={!changed}>{changed ? `Send ${changed} ${changed === 1 ? 'change' : 'changes'} for review` : 'No changes to review'}</Button>
@@ -153,18 +154,22 @@ function Performance({ a }: { a: Agent }) {
 }
 
 const SUGGESTIONS = [
-  { id: 's1', title: 'Ask for the inventory list on day one', found: 'In 23 of 41 seasonal cases it asked for the inventory list two days late.', before: 'Ask for the latest accounts and ownership documents.', after: 'Ask for the latest accounts, ownership documents and, for seasonal businesses, a dated inventory list.', effect: 'Saves about 1.8 days per case', where: 'Instructions' },
-  { id: 's2', title: 'Stop using the 2024 sector note', found: 'Eight memos quoted margins the 2026 note replaced.', before: 'Sector notes: seafood 2024', after: 'Sector notes: seafood 2026', effect: 'Would have avoided 8 corrections', where: 'Knowledge' },
-  { id: 's3', title: 'Raise the offer limit to €300,000', found: 'Officers approved all 14 offers between €250,000 and €300,000 without changes.', before: 'Create a facility offer: up to €250,000', after: 'Create a facility offer: up to €300,000', effect: 'Changes its mandate, so two people must sign', where: 'Mandate' },
+  { id: 's1', title: 'Ask for the inventory list on day one', found: 'In 23 of 41 seasonal cases it asked for the inventory list two days late.', before: 'Ask for the latest accounts and ownership documents.', after: 'Ask for the latest accounts, ownership documents and, for seasonal businesses, a dated inventory list.', effect: 'Saves about 1.8 days per case', where: 'Instructions', tested: 39 },
+  { id: 's2', title: 'Stop using the 2024 sector note', found: 'Eight memos quoted margins the 2026 note replaced.', before: 'Sector notes: seafood 2024', after: 'Sector notes: seafood 2026', effect: 'Would have avoided 8 corrections', where: 'Knowledge', tested: 39 },
+  { id: 's3', title: 'Raise the offer limit to €300,000', found: 'Officers approved all 14 offers between €250,000 and €300,000 without changes.', before: 'Create a facility offer: up to €250,000', after: 'Create a facility offer: up to €300,000', effect: 'Changes its mandate, so two people must sign', where: 'Mandate', tested: 38 },
 ];
 
 function Improve() {
   const [sel, setSel] = useState('s1');
   const [done, setDone] = useState<Record<string, string>>({});
+  /** A suggestion tried on the 40 past cases, before anyone accepts it. */
+  const [tried, setTried] = useState<Record<string, 'running' | 'done'>>({});
+  const timer = useRef(0);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
   const s = SUGGESTIONS.find((x) => x.id === sel)!;
+  const tryIt = () => { setTried({ ...tried, [s.id]: 'running' }); timer.current = window.setTimeout(() => setTried((t) => ({ ...t, [s.id]: 'done' })), 1200); };
   return (
     <div>
-      <p className="mb-5 flex max-w-[70ch] items-start gap-2 text-ink2"><Sparkles size={16} className="mt-0.5 shrink-0 text-brandink" />From what people changed. You accept each one.</p>
       <div className="grid grid-cols-[320px_minmax(0,1fr)] gap-8 @max-[1180px]/app:grid-cols-1">
         <ul className="space-y-1">
           {SUGGESTIONS.map((x) => (
@@ -185,9 +190,10 @@ function Improve() {
           <ul className="border-t border-line">{['Brattvik Marine, limit increase', 'Sund & Søn Oysters, working capital', 'Lofoten Kelp, equipment finance'].map((t, i) => <li key={t} className="flex justify-between border-b border-line py-3"><Link to="/tasks/fjordline" className="hover:text-brandink">{t}</Link><span className="num text-sm text-ink3">{14 - i * 2} Dec 2026</span></li>)}</ul>
           <div className="mt-6 flex items-center gap-2">
             {done[s.id] ? <><span className="font-medium">{done[s.id]}</span><Button size="sm" variant="ghost" onClick={() => setDone(({ [s.id]: _, ...r }) => r)}>Undo</Button></> : (
-              <><Button variant="primary" icon={Check} onClick={() => setDone({ ...done, [s.id]: s.where === 'Mandate' ? 'Sent to a second person' : 'Accepted for v15' })}>{s.where === 'Mandate' ? 'Send for review' : 'Accept'}</Button><Button>Test on past tasks</Button><Button variant="ghost" icon={X} onClick={() => setDone({ ...done, [s.id]: 'Dismissed' })}>Dismiss</Button></>
+              <><Button variant="primary" icon={Check} onClick={() => setDone({ ...done, [s.id]: s.where === 'Mandate' ? 'Sent to a second person' : 'Accepted for v15' })}>{s.where === 'Mandate' ? 'Send for review' : 'Accept'}</Button><Button disabled={tried[s.id] === 'running'} icon={tried[s.id] === 'running' ? RefreshCw : undefined} onClick={tryIt}>{tried[s.id] === 'running' ? 'Testing' : tried[s.id] ? 'Test again' : 'Test on past cases'}</Button><Button variant="ghost" icon={X} onClick={() => setDone({ ...done, [s.id]: 'Dismissed' })}>Dismiss</Button></>
             )}
           </div>
+          {tried[s.id] === 'done' && <p role="status" className="rise mt-3 flex items-center gap-2 text-ink2"><Check size={16} className="shrink-0 text-allow" /><span><b className="num font-medium text-ink">{s.tested} of 40</b> past cases right with this change. Today it gets 38.</span></p>}
         </div>
       </div>
     </div>

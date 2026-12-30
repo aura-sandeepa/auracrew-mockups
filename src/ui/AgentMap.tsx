@@ -116,7 +116,7 @@ function SwitchRow({ icon, title, sub, on, locked }: { icon?: ReactNode; title: 
 }
 
 function Starts({ setup }: { setup: Setup }) {
-  return <><ul className="border-t border-line">{setup.starts.map((s) => <SwitchRow key={s.title} icon={<s.icon size={16} />} title={s.title} sub={s.sub} on={s.on} />)}</ul><Button size="sm" icon={Plus} className="mt-4">Add a start</Button></>;
+  return <><ul className="border-t border-line">{setup.starts.map((s) => <SwitchRow key={`${s.title} ${s.on}`} icon={<s.icon size={16} />} title={s.title} sub={s.sub} on={s.on} />)}</ul><Button size="sm" icon={Plus} className="mt-4">Add a start</Button></>;
 }
 
 function Job({ setup }: { setup: Setup }) {

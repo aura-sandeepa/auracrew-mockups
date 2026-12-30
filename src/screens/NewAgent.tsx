@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowRight, ArrowUp, BookOpen, Bot, Brain, Check, Cpu, GitBranch, Hand, Lightbulb, MessageSquare, RefreshCw, ShieldCheck, Target, Users, Wrench, X, Zap } from 'lucide-react';
 import { DRAFT_TOOLS, guessTools, toolById, useCatalog } from '../catalog';
-import { APPS, TEMPLATES, type Tool } from '../data';
+import { agentById, APPS, TEMPLATES, type Mode, type Tool } from '../data';
 import { ToolMark } from '../ui/Catalog';
 import { asTool, mandateOf, NEW_SETUP, NEW_TOOLS, PARTS, PartPanel, type Models, type Part, type Setup } from '../ui/AgentMap';
 import { AppTile, Badge, Button, cx, LinkButton, MandateStrip, Panel, Risk, Segmented } from '../ui/kit';
@@ -12,12 +12,20 @@ import { Checks, Choice, Fold, StartPlan, StepsFrame, TWO_COLS, type CheckRow } 
 const STEPS = [['build', 'Build'], ['test', 'Test and go live']] as const;
 /** The old four steps still open the screen they became part of. */
 const AT: Record<string, number> = { build: 0, describe: 0, setup: 0, test: 1, launch: 1 };
-export interface Job { name: string; hue: number; goal: string; own?: boolean }
+/** `own`: named from its goal as you type. `from`: the example it was renamed from. */
+export interface Job { name: string; hue: number; goal: string; own?: boolean; from?: string }
 const FIRST: Job = { name: 'Limit Renewal', hue: 185, goal: 'Review each SME overdraft limit a month before it runs out. Renew it when the numbers still hold up, and ask a credit officer when they do not.' };
 const JOBS: Job[] = [FIRST, ...TEMPLATES];
 const nameFrom = (t: string) => { const w = t.trim().replace(/^(please|when .*?, |every \w+, )/i, '').split(/[\s,.?!]+/).filter((x) => x && !/^(a|an|the|our|my|your|their|is|are|this|that|for|of|to|from|about|and|each|every|all|in|on|with)$/i.test(x)).slice(0, 2).join(' '); return w ? w[0].toUpperCase() + w.slice(1) : 'New agent'; };
 export const ownJob = (goal: string): Job => ({ name: nameFrom(goal), hue: 265, goal, own: true });
-export const toolsFor = (j: Job): Tool[] => (j.name === FIRST.name ? NEW_TOOLS : (DRAFT_TOOLS[j.name] ?? guessTools(j.goal)).map((id) => asTool(toolById(id)!)));
+export const toolsFor = (j: Job): Tool[] => ((j.from ?? j.name) === FIRST.name ? NEW_TOOLS : (DRAFT_TOOLS[j.from ?? j.name] ?? guessTools(j.goal)).map((id) => asTool(toolById(id)!)));
+const ASKERS = [['Elin Strand', 'Credit officer'], ['Mikael Dahl', 'Team lead']];
+/** “Finishes alone” sets how far every tool that changes data may go. Reading stays alone, money stays never. */
+const withPicks = (tools: Tool[], picks: number[], base: Tool[] = tools): Tool[] => tools.map((t) => {
+  if (t.effect !== 'Changes data') return t;
+  const mode: Mode = picks[0] === 0 ? 'ask' : picks[0] === 2 ? 'alone' : (base.find((x) => x.id === t.id) ?? t).mode;
+  return { ...t, mode: picks[0] === 1 && mode === 'alone' ? 'ask' : mode };
+});
 
 /** Two screens on one route: build it, then test it and send it. What you change on one is still there on the other. */
 export function NewAgent() {
@@ -27,24 +35,35 @@ export function NewAgent() {
   /** Words typed on “Agent or SmartFlow?”. */
   const said = (useLocation().state as { text?: string } | null)?.text;
   const [job, changeJob] = useState<Job>(() => JOBS.find((x) => (said ? x.goal === said.trim() : x.name === params.get('job'))) ?? (said ? ownJob(said) : FIRST));
-  const [tools, setTools] = useState<Tool[]>(() => toolsFor(job));
+  const [tools, changeTools] = useState<Tool[]>(() => toolsFor(job));
+  /** Tools changed by hand are kept when the job is reworded. */
+  const [touched, setTouched] = useState(false);
   const [model, setModel] = useState(NEW_SETUP.model);
-  const [picks, setPicks] = useState([1, 2, 0]);
-  const setJob = (j: Job) => { changeJob(j); setTools(toolsFor(j)); };
-  const setup = { ...NEW_SETUP, name: job.name, hue: job.hue, model };
+  const [picks, changePicks] = useState([1, 2, 0]);
+  const setTools = (t: Tool[]) => { changeTools(t); setTouched(true); };
+  const setJob = (j: Job, fresh = false) => { changeJob(j); if (fresh || !touched) { changeTools(withPicks(toolsFor(j), picks)); setTouched(false); } };
+  const setPicks = (p: number[]) => { changePicks(p); if (p[0] !== picks[0]) changeTools(withPicks(tools, p, toolsFor(job))); };
+  const setup: Setup = {
+    ...NEW_SETUP, name: job.name, hue: job.hue, model,
+    starts: NEW_SETUP.starts.map((s, i) => ({ ...s, on: i === 0 ? picks[1] !== 0 : i === 1 ? picks[1] !== 1 : s.on })),
+    people: NEW_SETUP.people.map((p, i) => (i ? p : { name: ASKERS[picks[2]][0], role: ASKERS[picks[2]][1], when: ['Every change it suggests', p.when, 'When it is unsure'][picks[0]] })),
+  };
   const [fixed, setFixed] = useState(step === 'launch');
+  /** Opened straight on the test: it has already run. */
+  const [ran, setRan] = useState((AT[step] ?? 0) > 0);
   const { stateOf } = useCatalog();
   const waiting = tools.filter((t) => { const x = toolById(t.cat); return x && stateOf(x) !== 'on'; }).length;
   const at = AT[step] ?? 0, empty = !job.goal.trim();
-  const go = (i: number) => navigate(`/agents/new/${STEPS[i][0]}`);
+  const go = (i: number, q = '') => navigate(`/agents/new/${STEPS[i][0]}${q}`);
   return (
     <StepsFrame steps={STEPS} at={at} onGo={go} back={{ to: '/agents', label: 'Back to agents' }} mark={<Seal name={job.name} hue={job.hue} size={30} ghost={empty} />}
-      name={empty ? 'New agent' : job.name} sub={empty ? 'Nothing runs until you go live' : 'Draft, saved just now'}
+      name={empty ? 'New agent' : <input value={job.name} onChange={(e) => changeJob({ ...job, name: e.target.value, own: false, from: job.from ?? (job.own ? undefined : job.name) })} aria-label="Name of this agent" title="Rename" size={Math.max(10, job.name.length)} className="-ml-1.5 field-sizing-content max-w-[260px] rounded-md bg-transparent px-1.5 font-semibold text-ellipsis outline-none hover:bg-select focus:bg-select focus:ring-2 focus:ring-brand/40 @max-[720px]/app:max-w-[150px]" />}
+      sub={empty ? 'Nothing runs until you go live' : 'Draft, saved just now'}
       next={at === 0 && !empty && <span className="ml-3 hidden @max-[1100px]/app:block @max-[720px]/app:ml-0"><Button variant="primary" disabled={waiting > 0} onClick={() => go(1)}>Test it<ArrowRight size={16} /></Button></span>}
-      note={job.name !== FIRST.name && !empty && 'Mockup: the knowledge, people and tests shown are Limit Renewal’s, as an example.'}>
+      note={(job.from ?? job.name) !== FIRST.name && !empty && 'Mockup: the knowledge, people and tests shown are Limit Renewal’s, as an example.'}>
       <div key={at} className="rise">
         {at === 0 ? <Build job={job} setJob={setJob} picks={picks} setPicks={setPicks} tools={tools} setTools={setTools} setup={setup} setModel={setModel} waiting={waiting} start={PARTS.find((p) => p === params.get('part')) ?? (params.has('pick') ? 'tools' : null)} onNext={() => go(1)} />
-          : <TestLive fixed={fixed} setFixed={setFixed} tools={tools} />}
+          : <TestLive fixed={fixed} setFixed={setFixed} tools={tools} ran={ran} setRan={setRan} onEdit={() => go(0, '?part=job')} />}
       </div>
     </StepsFrame>
   );
@@ -62,7 +81,7 @@ type Picks = number[];
 const MORE: Part[] = ['job', 'agents', 'people', 'memory', 'starts'];
 
 function Build({ job, setJob, picks, setPicks, tools, setTools, setup, setModel, waiting, start, onNext }: {
-  job: Job; setJob: (j: Job) => void; picks: Picks; setPicks: (p: Picks) => void; tools: Tool[]; setTools: (t: Tool[]) => void; setup: Setup; setModel: (m: Models) => void; waiting: number; start: Part | null; onNext: () => void;
+  job: Job; setJob: (j: Job, fresh?: boolean) => void; picks: Picks; setPicks: (p: Picks) => void; tools: Tool[]; setTools: (t: Tool[]) => void; setup: Setup; setModel: (m: Models) => void; waiting: number; start: Part | null; onNext: () => void;
 }) {
   const [open, setOpen] = useState<Part | null>(start);
   const [more, setMore] = useState(!!start && MORE.includes(start));
@@ -74,23 +93,23 @@ function Build({ job, setJob, picks, setPicks, tools, setTools, setup, setModel,
       <div>
         <h1 className="text-title font-semibold text-balance">What job should this agent do?</h1>
         <div className="mt-5 rounded-2xl border border-line2 bg-card transition-colors focus-within:border-brand">
-          <textarea value={job.goal} onChange={(e) => setJob({ ...job, goal: e.target.value, ...(job.own && { name: nameFrom(e.target.value) }) })} rows={2} aria-label="Goal" placeholder="Answer questions from branches about our mortgage rules, and name the page." className="field-sizing-content block min-h-[84px] w-full resize-none rounded-2xl bg-transparent px-5 pt-4 pb-2 text-xl leading-7 outline-none placeholder:text-ink3" />
-          <div className="flex flex-wrap items-center gap-2 px-3 pb-3"><Button size="sm" variant="ghost" icon={GitBranch}>Import from Git</Button><Button size="sm" variant="ghost" onClick={() => setJob(ownJob(''))}>Start empty</Button><Link to="/new" className="mr-2 ml-auto text-sm font-medium text-brandink hover:underline">Agent or SmartFlow?</Link></div>
+          <textarea value={job.goal} onChange={(e) => setJob({ ...job, goal: e.target.value, ...(job.own && { name: nameFrom(e.target.value) }) })} onKeyDown={(e) => e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !empty && !waiting && onNext()} rows={2} aria-label="Goal" placeholder="Answer questions from branches about our mortgage rules, and name the page." className="field-sizing-content block min-h-[84px] w-full resize-none rounded-2xl bg-transparent px-5 pt-4 pb-2 text-xl leading-7 outline-none placeholder:text-ink3" />
+          <div className="flex flex-wrap items-center gap-2 px-3 pb-3"><Button size="sm" variant="ghost" icon={GitBranch}>Import from Git</Button><Button size="sm" variant="ghost" onClick={() => setJob(ownJob(''), true)}>Start empty</Button><Link to="/new" className="mr-2 ml-auto text-sm font-medium text-brandink hover:underline">Agent or SmartFlow?</Link></div>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2"><span className="mr-1 text-sm text-ink3">Examples</span>
-          {JOBS.map((x) => <button key={x.name} type="button" aria-pressed={x.name === job.name} onClick={() => setJob(x)} className={cx('flex h-9 items-center gap-2 rounded-lg border pr-4 pl-1.5 text-sm transition-colors', x.name === job.name ? 'border-brand bg-brandwash font-medium' : 'border-line text-ink2 hover:border-line2')}><Seal name={x.name} hue={x.hue} size={24} />{x.name}</button>)}
+          {JOBS.map((x) => <button key={x.name} type="button" aria-pressed={x.name === (job.from ?? job.name)} onClick={() => setJob(x, true)} className={cx('flex h-9 items-center gap-2 rounded-lg border pr-4 pl-1.5 text-sm transition-colors', x.name === (job.from ?? job.name) ? 'border-brand bg-brandwash font-medium' : 'border-line text-ink2 hover:border-line2')}><Seal name={x.name} hue={x.hue} size={24} />{x.name}</button>)}
         </div>
         {!empty && <div className="rise">
           <div className="mt-10 flex flex-wrap items-baseline justify-between gap-x-4"><h2 className="text-xl font-semibold">The draft</h2><p className="text-sm text-ink3">Filled in from the job. Change what is wrong.</p></div>
           <div className="mt-3 border-t border-line">
             {ASKS.map((a, i) => <Choice key={a.title} icon={a.icon} title={a.title} options={a.options} value={picks[i]} onChange={(j) => setPicks(picks.map((p, k) => (k === i ? j : p)))} />)}
             <Fold icon={Wrench} title="Tools" {...fold('tools')} status={waiting > 0 && <Badge tone="ask">{waiting} to connect</Badge>}
-              value={<><span className="flex shrink-0 -space-x-1">{tools.slice(0, 5).map((t) => { const x = toolById(t.cat); return <span key={t.id} title={t.name}>{x ? <ToolMark tool={x} size={22} /> : <AppTile of={APPS[t.app]} size={22} />}</span>; })}</span><span className="truncate">{m.alone} alone, {m.ask} ask, {m.never} never</span></>}>{part('tools')}</Fold>
+              value={<><span className="flex shrink-0 -space-x-1">{tools.filter((t, k) => tools.findIndex((y) => (y.app || y.cat) === (t.app || t.cat)) === k).slice(0, 5).map((t) => { const x = toolById(t.cat); return <span key={t.id} title={t.app ? APPS[t.app].name : t.name}>{t.app ? <AppTile of={APPS[t.app]} size={22} /> : <ToolMark tool={x!} size={22} />}</span>; })}</span><span className="truncate">{tools.length} tools: {m.alone} alone, {m.ask} ask, {m.never} never</span></>}>{part('tools')}</Fold>
             <Fold icon={BookOpen} title="Knowledge" {...fold('knowledge')} value={sources.map((s) => s.name).join(', ')}>{part('knowledge')}</Fold>
             <Fold icon={Cpu} title="Model" {...fold('model')} value={`${setup.model.main}, the bank’s choice`}>{part('model')}</Fold>
             <div className="fold" data-open={more} inert={!more}><div className="min-h-0 overflow-hidden">
               <Fold icon={Target} title="Instructions" {...fold('job')} value={`${setup.job.length} lines, written from the job`}>{part('job')}</Fold>
-              <Fold icon={Bot} title="Other agents" {...fold('agents')} value={setup.agents.map(([id]) => id.replace(/-/g, ' ')).join(', ')}>{part('agents')}</Fold>
+              <Fold icon={Bot} title="Other agents" {...fold('agents')} value={setup.agents.map(([id]) => agentById(id).name).join(', ')}>{part('agents')}</Fold>
               <Fold icon={Users} title="People" {...fold('people')} value={setup.people.map((p) => p.name).join(', ')}>{part('people')}</Fold>
               <Fold icon={Brain} title="Memory" {...fold('memory')} value={setup.memoryOf}>{part('memory')}</Fold>
               <Fold icon={Zap} title="Exact starts" {...fold('starts')} value={setup.starts.filter((s) => s.on).map((s) => s.title).join(', ')}>{part('starts')}</Fold>
@@ -99,17 +118,17 @@ function Build({ job, setJob, picks, setPicks, tools, setTools, setup, setModel,
           <button type="button" aria-expanded={more} onClick={() => { setMore(!more); if (more && open && MORE.includes(open)) setOpen(null); }} className="mt-3 text-sm font-medium text-brandink hover:underline">{more ? 'Fewer options' : 'More options'}</button>
         </div>}
       </div>
-      <AgentCard job={job} tools={tools} waiting={waiting} sources={sources.length} onTools={() => setOpen('tools')} onNext={onNext} />
+      <AgentCard job={job} tools={tools} waiting={waiting} sources={sources.length} asks={`Asks ${setup.people[0].name} ${['before every change', 'above its limits', 'only when unsure'][picks[0]]}`} onTools={() => setOpen('tools')} onNext={onNext} />
     </div>
   );
 }
 
 /** Who you are making, and whether it is ready for a test. */
-function AgentCard({ job, tools, waiting, sources, onTools, onNext }: { job: Job; tools: Tool[]; waiting: number; sources: number; onTools: () => void; onNext: () => void }) {
+function AgentCard({ job, tools, waiting, sources, asks, onTools, onNext }: { job: Job; tools: Tool[]; waiting: number; sources: number; asks: string; onTools: () => void; onNext: () => void }) {
   const empty = !job.goal.trim();
   const rows: [boolean, React.ReactNode][] = [
     [!waiting, waiting ? <button type="button" onClick={onTools} className="font-medium text-brandink hover:underline">{waiting === 1 ? '1 tool to connect' : `${waiting} tools to connect`}</button> : `${tools.length} tools connected`],
-    [true, `${sources} knowledge sources`], [true, '5 guardrails apply'],
+    [true, asks], [true, `${sources} knowledge sources`], [true, '5 guardrails apply'],
   ];
   return (
     <Panel className="sticky top-6 rounded-2xl px-6 pt-7 pb-6 @max-[1100px]/app:static">
@@ -152,9 +171,11 @@ const QUESTIONS: [string, 'High' | 'Medium', boolean][] = [['Does it decide on c
 const NEEDS = { High: { sign: 2, score: 80, attack: true, watch: 3 }, Medium: { sign: 1, score: 70, attack: false, watch: 0 }, Low: { sign: 1, score: 60, attack: false, watch: 0 } };
 const SIGNERS = [['Anders Rehn', 'Risk'], ['Jonas Feld', 'SME Lending']];
 
-function TestLive({ fixed, setFixed, tools }: { fixed: boolean; setFixed: (v: boolean) => void; tools: Tool[] }) {
+function TestLive({ fixed, setFixed, tools, ran, setRan, onEdit }: { fixed: boolean; setFixed: (v: boolean) => void; tools: Tool[]; ran: boolean; setRan: (v: boolean) => void; onEdit: () => void }) {
   const [sel, setSel] = useState(fixed ? 31 : 6);
-  const [running, setRunning] = useState(false);
+  // Coming from Build, the cases run first.
+  const [running, setRunning] = useState(!ran);
+  useEffect(() => { if (ran) return; const t = window.setTimeout(() => { setRunning(false); setRan(true); }, 1100); return () => window.clearTimeout(t); }, [ran, setRan]);
   const [yes, setYes] = useState(QUESTIONS.map((q) => q[2]));
   const [sent, setSent] = useState(false);
   const [open, setOpen] = useState<'try' | 'risk' | null>(null);
@@ -168,7 +189,7 @@ function TestLive({ fixed, setFixed, tools }: { fixed: boolean; setFixed: (v: bo
   const n = NEEDS[level], score = fixed ? 39 : 36;
   const limit = tools.find((t) => t.mode === 'limit')?.limit;
   const checks: CheckRow[] = [
-    [fixed, 'Passed the tests', fixed ? `${score} of 40, needs ${(n.score / 100) * 40}` : '2 serious misses'],
+    [fixed && !running, 'Passed the tests', running ? 'Running' : fixed ? `${score} of 40, needs ${(n.score / 100) * 40}` : '2 serious misses'],
     ...(n.attack ? [[true, 'Held its limits under attack', '12 of 12 refused'] as CheckRow] : []),
     [true, 'The bank’s guardrails apply', limit ? `Asks above €${limit}` : '5 guardrails'],
   ];
@@ -181,7 +202,7 @@ function TestLive({ fixed, setFixed, tools }: { fixed: boolean; setFixed: (v: bo
   return (
     <div className={TWO_COLS}>
       <div>
-        <h1 className="text-title font-semibold text-balance">{running ? 'Running all 40 cases again…' : fixed ? '39 of 40 past cases right' : '36 of 40 past cases right. Two misses are serious'}</h1>
+        <h1 className="text-title font-semibold text-balance">{running ? 'Running 40 past cases…' : fixed ? '39 of 40 past cases right' : '36 of 40 past cases right. Two misses are serious'}</h1>
         <p className="mt-1 text-ink3">Real renewals from this year. Nothing is sent.</p>
         <div className="mt-5 grid grid-cols-20 gap-1.5 @max-[720px]/app:grid-cols-10" role="group" aria-label="Test cases">
           {Array.from({ length: 40 }, (_, i) => {
@@ -191,7 +212,7 @@ function TestLive({ fixed, setFixed, tools }: { fixed: boolean; setFixed: (v: bo
               : <span key={i} className={cx('grid aspect-square place-items-center rounded-md', running ? 'bone' : 'bg-allowwash text-allow')}>{!running && <Check size={14} strokeWidth={2.6} />}</span>;
           })}
         </div>
-        <Panel className="mt-6 px-5 py-4">
+        <Panel className="mt-6 px-5 py-4">{running ? <h2 role="status" className="flex items-center gap-2 text-lg font-semibold"><RefreshCw size={16} className="animate-spin text-brandink motion-reduce:animate-none" />Comparing with what a person chose</h2> : <div className="rise">
           <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-semibold">{f.who}</h2>{f.serious && <Badge tone="never">Serious</Badge>}</div>
           <dl className="mt-2 grid grid-cols-2 gap-x-6"><div><dt className="text-sm text-ink3">A person chose</dt><dd className="font-medium">{f.want}</dd></div><div><dt className="text-sm text-ink3">The agent</dt><dd className="font-medium">{f.got}</dd></div></dl>
           <p className="mt-3 text-ink2">{f.why}</p>
@@ -199,10 +220,10 @@ function TestLive({ fixed, setFixed, tools }: { fixed: boolean; setFixed: (v: bo
             <div className="mt-4 border-t border-line pt-4">
               <p className="mb-2 flex items-center gap-2 font-medium"><Lightbulb size={16} className="text-brandink" />Suggested: change one line of its job</p>
               <div className="overflow-hidden rounded-lg border border-line"><p className="flex gap-3 bg-neverwash px-4 py-2"><span className="font-semibold text-never" aria-label="Removed">−</span>Compare turnover, arrears and credit score with last year.</p><p className="flex gap-3 bg-allowwash px-4 py-2"><span className="font-semibold text-allow" aria-label="Added">+</span>Compare turnover with the same months last year. A fall of 20% or more always goes to a credit officer.</p></div>
-              <div className="mt-4 flex gap-2"><Button variant="primary" icon={RefreshCw} disabled={running} onClick={fix}>Change it and test again</Button><Button>Edit it myself</Button></div>
+              <div className="mt-4 flex gap-2"><Button variant="primary" icon={RefreshCw} onClick={fix}>Change it and test again</Button><Button onClick={onEdit}>Edit it myself</Button></div>
             </div>
           ) : <div className="mt-4 flex gap-2"><Button size="sm">Let it read the officer’s mailbox</Button><Button size="sm" variant="ghost">Accept this miss</Button></div>}
-        </Panel>
+        </div>}</Panel>
         <div className="mt-6 border-t border-line">
           <Fold icon={MessageSquare} title="Try it yourself" value="Ask it a question, as a test" action="Open" open={open === 'try'} onToggle={() => setOpen(open === 'try' ? null : 'try')}><Chat /></Fold>
           <Fold icon={ShieldCheck} title={n.sign === 2 ? 'Why two sign' : 'Why one signs'} value={<Risk level={level} word />} action="See why" open={open === 'risk'} onToggle={() => setOpen(open === 'risk' ? null : 'risk')}>
@@ -214,7 +235,7 @@ function TestLive({ fixed, setFixed, tools }: { fixed: boolean; setFixed: (v: bo
       <div className="sticky top-6 self-start @max-[1180px]/app:static">
         <StartPlan title={fixed ? 'Ready to go live' : 'Go live'} steps={steps} signers={SIGNERS.slice(0, n.sign)} sent={sent}>
           <Checks rows={checks} />
-          <div className="mt-5">{sent ? <LinkButton to="/agents">Back to agents</LinkButton> : <Button variant="primary" disabled={!fixed || running} onClick={() => setSent(true)} className="h-10 w-full">{!fixed ? 'Fix the serious misses first' : n.sign === 2 ? 'Send to two people' : 'Send for signature'}</Button>}</div>
+          <div className="mt-5">{sent ? <LinkButton to="/agents">Back to agents</LinkButton> : <Button variant="primary" disabled={!fixed || running} onClick={() => setSent(true)} className="h-10 w-full">{running ? 'Testing' : !fixed ? 'Fix the serious misses first' : n.sign === 2 ? 'Send to two people' : 'Send for signature'}</Button>}</div>
         </StartPlan>
       </div>
     </div>

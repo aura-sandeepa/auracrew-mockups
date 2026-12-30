@@ -31,7 +31,7 @@ export function SettingsScreen() {
 const CLOUDS = ['Amazon Web Services', 'Our own servers', 'Microsoft Azure', 'Google Cloud'];
 const CLOUD_MARKS = [{ code: 'AW', hue: 55, logo: 'aws' }, { code: 'Ow', hue: 200 }, { code: 'Az', hue: 235, logo: 'azure' }, { code: 'GC', hue: 145, logo: 'gcp' }];
 const SERVICES: [name: string, does: string, at: number][] = [['Knowledge search', 'Finds the right page', 0], ['Agent memory', 'What agents keep', 1], ['Guardrail checks', 'Private data, hidden orders', 0], ['Agent runtime', 'Where agents run', 1]];
-const ELSEWHERE: [name: string, now: string, to: string][] = [['Models', '3 providers', '/llm-gateway/models'], ['Tools', '9 systems connected', '/tool-gateway/catalog']];
+const ELSEWHERE: [name: string, now: string, to: string][] = [['Models', '3 providers', '/llm-gateway/models'], ['Connections', '9 systems connected', '/tool-gateway/connections']];
 
 function Providers() {
   const [at, setAt] = useState(SERVICES.map((s) => s[2]));

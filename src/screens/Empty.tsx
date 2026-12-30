@@ -28,7 +28,7 @@ const line = { stroke: 'var(--line2)', fill: 'none', strokeWidth: 1.5, strokeDas
 const quiet = { fill: 'var(--ink3)', fontSize: 13 } as const;
 
 const STEPS = [
-  { title: 'Connect a system', text: 'Core banking, a case archive or a register. Read only at first.', to: '/connections?state=empty', go: 'Connect a system' },
+  { title: 'Connect a system', text: 'Core banking, a case archive or a register. Read only at first.', to: '/tool-gateway/connections?state=empty', go: 'Connect a system' },
   { title: 'Create an agent', text: 'Describe a job. You get a draft agent and its tests.', to: '/agents?state=empty', go: 'Create an agent' },
   { title: 'Decide what it may do alone', text: 'Above your limit, it asks a person.', to: '/agents/credit-memo/mandate', go: 'See an example' },
 ];
@@ -213,7 +213,7 @@ export function ConnectionsEmpty() {
   const core = APPS.core;
   const groups: [string, string[]][] = [['Customers and documents', ['salesforce', 'docs', 'mail']], ['Checks and registers', ['companies', 'comply', 'bureau']], ['Signing and payments', ['scrive', 'signicat', 'banking']]];
   return (
-    <Page title="Connections" sub="The systems agents and SmartFlows can reach.">
+    <Page title="Tool gateway" sub="The systems agents and SmartFlows can reach.">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-5 rounded-2xl border border-line2 bg-card px-8 py-8 @max-[720px]/app:px-5">
         <AppTile of={core} size={64} />
         <div className="min-w-0 flex-1 basis-80">

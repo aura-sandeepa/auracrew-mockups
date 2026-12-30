@@ -25,14 +25,17 @@ const CREW: Item[] = [
   { name: 'SmartFlows', to: '/smartflows', icon: Workflow },
   { name: 'Skills', to: '/skills', icon: GraduationCap },
   { name: 'Knowledge', to: '/knowledge', icon: BookOpen },
-  { name: 'Connections', to: '/connections', icon: Plug },
   { name: 'Artifacts', to: '/artifacts', icon: FileChartColumn },
+];
+// Every call to a model, a system or another agent goes through one of these. Connections live in the Tool gateway.
+const GATEWAYS: Item[] = [
+  { name: 'LLM gateway', to: '/llm-gateway', icon: Cpu },
+  { name: 'Tool gateway', to: '/tool-gateway', icon: Plug, also: ['/connections'] },
+  { name: 'Agent gateway', to: '/agent-gateway', icon: Waypoints },
 ];
 const CONTROL: Item[] = [
   { name: 'Governance', to: '/governance', icon: Scale },
   { name: 'Monitoring', to: '/monitoring', icon: Activity },
-  // One item for all three: models, tools and agents. Each page has the switch between them.
-  { name: 'Gateways', to: '/llm-gateway', icon: Waypoints, also: ['/tool-gateway', '/agent-gateway'] },
   { name: 'Audit trail', to: '/audit', icon: FileClock },
 ];
 
@@ -93,6 +96,7 @@ function Sidebar({ onSearch }: { onSearch: () => void }) {
       <div className="scroll min-h-0 flex-1 [scrollbar-width:none]">
         <Group items={WORK} />
         <Group name="Crew" items={CREW} />
+        <Group name="Gateways" items={GATEWAYS} />
         <Group name="Control" items={CONTROL} />
         {!dayOne && <div className="mt-4">
           <div className={groupName}>Pinned agents</div>
@@ -144,6 +148,7 @@ const COMMANDS = [
     { label: 'Create a SmartFlow', hint: 'The same steps every time', to: '/smartflows/new/build', icon: Workflow },
     { label: 'Agent or SmartFlow?', hint: 'What each one is for', to: '/new', icon: CircleQuestionMark },
     { label: 'Make a guardrail', hint: 'Answer three questions', to: '/governance/guardrails/new', icon: ShieldCheck },
+    { label: 'Connect a system', hint: 'Salesforce, Slack, your own API or MCP server', to: '/tool-gateway/connections', icon: Plug },
     { label: 'All tools', hint: 'Web search, KYC, credit, messages and more', to: '/tool-gateway/catalog', icon: Wrench },
     { label: 'All models', hint: 'What is approved, and what you can add', to: '/llm-gateway/models', icon: Cpu },
     { label: 'Agent teams', hint: 'Who may call whom', to: '/agent-gateway/teams', icon: Bot },

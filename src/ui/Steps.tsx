@@ -8,6 +8,9 @@ export function StepsFrame({ steps, at, onGo, back, mark, name, sub, next, note,
   steps: readonly (readonly [id: string, name: string])[]; at: number; onGo: (i: number) => void;
   back: { to: string; label: string }; mark: ReactNode; name: ReactNode; sub: string; next?: ReactNode; note?: ReactNode; children: ReactNode;
 }) {
+  // A new screen starts at its top, wherever the last one was left.
+  const pane = useRef<HTMLDivElement>(null);
+  useEffect(() => { pane.current?.scrollTo({ top: 0 }); }, [at]);
   return (
     <div className="flex h-full flex-col">
       <header className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-6 py-3 @max-[720px]/app:px-4">
@@ -26,7 +29,7 @@ export function StepsFrame({ steps, at, onGo, back, mark, name, sub, next, note,
         </ol>
         {next}
       </header>
-      <div className="scroll min-h-0 flex-1 [scrollbar-gutter:stable]">
+      <div ref={pane} className="scroll min-h-0 flex-1 [scrollbar-gutter:stable]">
         {note && <p role="note" className="border-b border-line bg-brandwash px-6 py-2 text-sm text-ink2">{note}</p>}
         {children}
       </div>

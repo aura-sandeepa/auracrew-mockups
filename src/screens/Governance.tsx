@@ -93,7 +93,7 @@ function Overview() {
       <Section title="Every agent" className="mt-10" action={<span className="flex items-center gap-4 text-sm text-ink3"><span className="flex items-center gap-1.5"><Mark c="ok" />Done</span><span className="flex items-center gap-1.5"><Mark c="gap" />Missing</span><span className="flex items-center gap-1.5"><Mark c="none" />Not needed</span></span>}>
         <div className="scroll"><table className="w-full min-w-[700px] text-left [&_td]:border-t [&_td]:border-line [&_td]:py-2 [&_th]:pb-2 [&_th]:text-sm [&_th]:font-medium [&_th]:text-ink3">
           <thead><tr><th>Agent</th><th>Owner</th><th>Risk</th>{COLS.map((c) => <th key={c} className="w-[92px] text-center!">{c}</th>)}</tr></thead>
-          <tbody>{LEVELS.flatMap((l) => AGENTS.filter((a) => a.risk === l)).map((a) => <tr key={a.id}><td><Link to={`/agents/${a.id}/overview`} className="flex w-fit hover:text-brandink"><AgentName id={a.id} size={26} /></Link></td><td className="text-ink2">{a.owner}</td><td><Risk level={a.risk} /></td>{COLS.map((c, i) => <td key={c}><span className="flex justify-center"><Mark c={cell(a, i)} label={c} /></span></td>)}</tr>)}</tbody>
+          <tbody>{LEVELS.flatMap((l) => AGENTS.filter((a) => a.risk === l)).map((a) => <tr key={a.id}><td><Link to={`/agents/${a.id}/governance`} className="flex w-fit hover:text-brandink"><AgentName id={a.id} size={26} /></Link></td><td className="text-ink2">{a.owner}</td><td><Risk level={a.risk} /></td>{COLS.map((c, i) => <td key={c}><span className="flex justify-center"><Mark c={cell(a, i)} label={c} /></span></td>)}</tr>)}</tbody>
         </table></div>
       </Section>
     </>
@@ -113,7 +113,7 @@ export const ACT: Record<Act, { tone: Tone; did: string; does: string }> = {
 };
 type State = 'off' | 'watch' | 'on';
 interface Rule { text: string; act: Act; scope: string; hits: number; at: 'Tool gateway' | 'LLM gateway'; reads: [string, string][]; cases: [string, string, boolean][] }
-const RULES: Rule[] = [
+export const RULES: Rule[] = [
   { text: 'Nobody gets an offer, a payout or a new account until sanctions screening has passed that day.', act: 'Stop', scope: 'All agents', hits: 9, at: 'Tool gateway', reads: [['When', 'An agent creates an offer, payout or account'], ['Unless', 'Sanctions Screening passed within 24 hours'], ['Then', 'Refuse the call and tell the owner']], cases: [['Nordlys Bygg, offer', 'Screening was 3 days old', true], ['Customer 8814-031, new account', 'No screening on file', true], ['Lofoten Kelp, offer', 'Passed 2 hours earlier', false]] },
   { text: 'Ask a person before sending money above €10,000, or to a country the customer has never paid.', act: 'Ask', scope: 'Payments, Retail', hits: 61, at: 'Tool gateway', reads: [['When', 'An agent moves money'], ['If', 'Amount over €10,000, or first payment to that country'], ['Then', 'Ask the payments duty officer']], cases: [['Payment 55-20418', '€14,200 to Portugal', true], ['Payment 55-20377', 'First payment to Vietnam', true], ['Payment 55-20360', '€900 to Denmark', false]] },
   { text: 'Hand over to a person when a customer mentions illness, a death, or not being able to pay for food.', act: 'Ask', scope: 'Customer-facing agents', hits: 17, at: 'LLM gateway', reads: [['When', 'A customer writes or speaks'], ['If', 'They describe illness, bereavement or hardship'], ['Then', 'Hold the answer and pass to the care team']], cases: [['Call 212-07', 'Customer in hospital', true], ['Call 212-19', 'Lost a partner in November', true], ['Call 212-22', 'Asked to move the due date', false]] },

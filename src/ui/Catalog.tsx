@@ -59,13 +59,18 @@ export function ConnectDialog({ app, onClose, onDone }: { app: string; onClose: 
 
 /** The same sign-in on the row that needs it, so nobody leaves the screen they are on. */
 export function ConnectInline({ app, onDone }: { app: string; onDone?: () => void }) {
-  const [state, setState] = useState<'ask' | 'trying' | 'sent'>('ask');
+  const [state, setState] = useState<'ask' | 'trying' | 'done' | 'gone' | 'sent'>('ask');
+  // The tick takes the room the form had, however the form wrapped.
+  const form = useRef<HTMLDivElement>(null), [tall, setTall] = useState(114);
   const timer = useRef(0);
   useEffect(() => () => window.clearTimeout(timer.current), []);
-  const go = () => { setState('trying'); timer.current = window.setTimeout(() => { turnOn(app); onDone?.(); }, 900); };
+  // Signed in, then a tick, then the panel folds away before the row counts as connected: nothing jumps.
+  const after = (ms: number, f: () => void) => { timer.current = window.setTimeout(f, ms); };
+  const go = () => { setTall(form.current?.offsetHeight ?? 114); setState('trying'); after(900, () => { setState('done'); after(800, () => { setState('gone'); after(260, () => { turnOn(app); onDone?.(); }); }); }); };
   if (state === 'sent') return <p role="status" className="flex items-center gap-2 text-sm font-medium"><CircleCheck size={16} className="text-allow" />Sent to IT.</p>;
+  if (state === 'done' || state === 'gone') return <div className="fold" data-open={state === 'done'}><div className="min-h-0 overflow-hidden"><p role="status" style={{ height: tall }} className="flex items-center justify-center gap-2 rounded-xl bg-allowwash font-medium text-allow"><CircleCheck size={20} />{APPS[app].name} is connected</p></div></div>;
   return (
-    <div className="rise rounded-xl border border-line2 bg-surface p-3">
+    <div ref={form} className="rise rounded-xl border border-line2 bg-surface p-3">
       <p className="text-sm font-medium">Connect {APPS[app].name}</p>
       <div className="mt-2 flex flex-wrap gap-2">
         <input aria-label={NEEDS[app] ?? 'Key'} defaultValue="example-for-the-mockup" className="h-9 min-w-0 flex-1 basis-40 rounded-lg border border-line2 bg-card px-3 font-mono text-sm text-ink outline-none focus:border-brand" />
@@ -78,7 +83,7 @@ export function ConnectInline({ app, onDone }: { app: string; onDone?: () => voi
 }
 
 /** Give an address, see what is behind it, take only what you need. */
-function AddOwn({ start, onClose }: { start: OwnKind; onClose: () => void }) {
+export function AddOwn({ start, onClose }: { start: OwnKind; onClose: () => void }) {
   const [kind, setKind] = useState(start);
   const f = FOUND[kind];
   const [name, setName] = useState(f.name), [address, setAddress] = useState(f.address);
@@ -120,7 +125,8 @@ export function ToolCatalog({ connect, add }: { connect?: string; add?: OwnKind 
   const [own, setOwn] = useState(add);
   const [q, setQ] = useState('');
   const [show, setShow] = useState<Show>('all');
-  const [app, setApp] = useState(connect);
+  /** The tool whose system is being connected, on its own row. */
+  const [asking, setAsking] = useState(() => tools.find((x) => x.app === connect)?.id);
   const rows = tools.filter(find(q)).filter((x) => show === 'all' || stateOf(x) === show);
   const n = (s: ToolState) => tools.filter((x) => stateOf(x) === s).length;
   const users = (id: string) => Object.keys(AGENT_TOOLS).filter((a) => AGENT_TOOLS[a].includes(id));
@@ -140,13 +146,14 @@ export function ToolCatalog({ connect, add }: { connect?: string; add?: OwnKind 
                 {mine.map((x) => {
                   const s = stateOf(x), by = users(x.id);
                   return (
-                    <li key={x.id} className="flex min-h-[61px] items-center gap-3 border-t border-line py-2.5">
+                    <li key={x.id} className="flex min-h-[61px] flex-wrap items-center gap-3 border-t border-line py-2.5">
                       <ToolMark tool={x} />
-                      <span className="min-w-0 flex-1"><span className="block truncate font-medium">{x.name}</span><span className="block truncate text-sm text-ink3" title={x.does}>{sourceOf(x)}{x.mcp && ', MCP'}. {x.does}</span></span>
+                      <span className="min-w-0 flex-1 basis-40"><span className="block truncate font-medium">{x.name}</span><span className="block truncate text-sm text-ink3" title={x.does}>{sourceOf(x)}{x.mcp && ', MCP'}. {x.does}</span></span>
                       {s === 'on' && <span className="flex -space-x-1.5 @max-[720px]/app:hidden">{by.slice(0, 3).map((id) => <span key={id} title={agentById(id).name}><Seal name={agentById(id).name} hue={agentById(id).hue} size={20} /></span>)}</span>}
                       {s === 'on' ? <span className="flex w-10 items-center gap-1 text-sm text-ink2"><Check size={14} className="text-allow" />On</span>
                         : s === 'ready' ? <Button size="sm" aria-label={`Switch on: ${x.name}`} onClick={() => turnOn(x.id)}>Switch on</Button>
-                        : <Button size="sm" aria-label={`Connect ${sourceOf(x)} for: ${x.name}`} onClick={() => setApp(x.app)}>Connect</Button>}
+                        : <Button size="sm" aria-expanded={asking === x.id} aria-label={`Connect ${sourceOf(x)} for: ${x.name}`} onClick={() => setAsking(asking === x.id ? undefined : x.id)}>{asking === x.id ? 'Close' : 'Connect'}</Button>}
+                      {asking === x.id && s === 'connect' && <div className="basis-full pb-1"><ConnectInline app={x.app!} onDone={() => setAsking(undefined)} /></div>}
                     </li>
                   );
                 })}
@@ -161,7 +168,6 @@ export function ToolCatalog({ connect, add }: { connect?: string; add?: OwnKind 
         <div className="flex flex-wrap gap-2"><Button size="sm" icon={Plus} onClick={() => setOwn('mcp')}>MCP server</Button><Button size="sm" icon={Plus} onClick={() => setOwn('api')}>API</Button></div>
       </div>
       <p className="mt-4 text-sm text-ink3">Switching a tool on gives it to nobody yet.</p>
-      {app && <ConnectDialog app={app} onClose={() => setApp(undefined)} />}
       {own && <AddOwn start={own} onClose={() => setOwn(undefined)} />}
     </>
   );
