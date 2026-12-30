@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Bot, Check, CircleCheck, Forward, Gauge, Plus, ShieldCheck, UserRoundCheck, X } from 'lucide-react';
+import { Bot, Check, CircleCheck, Forward, Gauge, Hand, ShieldCheck, UserRoundCheck, X } from 'lucide-react';
 import { AGENTS, TEAMS, agentById } from '../data';
 import { Button, cx, LinkButton, MandateStrip, Page, Tabs } from '../ui/kit';
 import { GateCalls, type GateCall, type GateCheck } from '../ui/Gate';
@@ -57,14 +57,18 @@ function Teams() {
   const [teams, setTeams] = useState(TEAMS);
   const [sent, setSent] = useState(false);
   const [target, setTarget] = useState('');
+  const [limits, setLimits] = useState(LIMITS.map((l) => l[1])), [round, setRound] = useState('3');
   const sel = live.find((a) => a.id === params.get('agent'))?.id ?? 'credit-memo';
   const of = (id: string) => teams[id] ?? [];
   const team = of(sel), callers = live.filter((a) => of(a.id).includes(sel));
   const set = (list: string[]) => { setTeams({ ...teams, [sel]: list }); setSent(false); };
-  const changes = live.filter((a) => !same(of(a.id), TEAMS[a.id] ?? [])).length;
+  const changes = live.filter((a) => !same(of(a.id), TEAMS[a.id] ?? [])).length + limits.filter((v, i) => v !== LIMITS[i][1]).length;
   const can = live.filter((a) => a.id !== sel && !team.includes(a.id));
   const tried = target || team[0] || can[0]?.id;
   const ok = team.includes(tried);
+  // The gateway's own order: on the team first, then the limits for one task.
+  const most = Number(limits[1]) || 0, nth = Number(round) || 1;
+  const [result, why, tint, Icon] = !ok ? (['Refused', 'Not on its team', 'text-never', X] as const) : nth > most ? (['Held', `Over ${most} rounds. Waits for ${agentById(sel).owner}`, 'text-ask', Hand] as const) : (['Allowed', `On its team. Round ${nth} of ${most}`, 'text-allow', Check] as const);
   // Leads first, then by how many call them.
   const rows = [...live].sort((a, b) => of(b.id).length - of(a.id).length);
   return (
@@ -100,23 +104,27 @@ function Teams() {
               </div>
             </>
           ) : <p className="mt-3 font-medium text-ink2">Calls nobody</p>}
-          {can.length > 0 && <label className="mt-5 flex items-center gap-2 text-sm text-ink3"><Plus size={14} /><select aria-label="Add an agent" value="" onChange={(e) => e.target.value && set([...team, e.target.value])} className="h-8 rounded-lg border border-line2 bg-surface px-2 text-base font-medium text-ink outline-none focus:border-brand"><option value="">Add an agent</option>{can.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>}
+          {can.length > 0 && <div className="mt-6 flex flex-wrap items-center justify-center gap-2"><span className="text-sm text-ink3">Add</span>{can.map((a) => <button key={a.id} type="button" aria-label={`Add ${a.name}`} onClick={() => set([...team, a.id])} className="flex items-center gap-1.5 rounded-lg border border-dashed border-line2 bg-card py-1 pr-2.5 pl-1.5 text-sm font-medium transition-colors hover:border-brand hover:bg-brandwash"><Seal name={a.name} hue={a.hue} size={20} />{a.name}</button>)}</div>}
         </div>
+        <p className="mt-3 text-sm text-ink3">A called agent keeps its own mandate.</p>
 
         <div className="mt-6 grid grid-cols-2 gap-10 @max-[900px]/app:grid-cols-1">
           <div>
             <h2 className="font-semibold">Limits for one task</h2>
-            <dl className="mt-2 border-t border-line">{LIMITS.map(([k, v, unit]) => <div key={k} className="flex items-center justify-between gap-3 border-b border-line py-2"><dt className="text-ink2">{k}</dt><dd className="num flex items-center gap-2"><input defaultValue={v} aria-label={k} className="h-8 w-[68px] rounded-lg border border-line2 bg-surface px-2 text-right font-medium outline-none focus:border-brand" /><span className="w-16 text-sm text-ink3">{unit}</span></dd></div>)}</dl>
+            <dl className="mt-2 border-t border-line">{LIMITS.map(([k, v, unit]) => <div key={k} className="flex items-center justify-between gap-3 border-b border-line py-2"><dt className="text-ink2">{k}</dt><dd className="num flex items-center gap-2"><input value={limits[LIMITS.findIndex((l) => l[0] === k)] ?? v} onChange={(e) => { setSent(false); setLimits(limits.map((x, i) => (LIMITS[i][0] === k ? e.target.value : x))); }} aria-label={k} className="h-8 w-[68px] rounded-lg border border-line2 bg-surface px-2 text-right font-medium outline-none focus:border-brand" /><span className="w-16 text-sm text-ink3">{unit}</span></dd></div>)}</dl>
           </div>
           <div>
             <h2 className="font-semibold">Try a call</h2>
-            <label className="mt-2 block text-sm text-ink3">{agentById(sel).name} asks<select value={tried} onChange={(e) => setTarget(e.target.value)} className="mt-1 h-9 w-full rounded-lg border border-line2 bg-surface px-3 text-base text-ink outline-none focus:border-brand">{live.filter((a) => a.id !== sel).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
-            <p aria-live="polite" className="mt-3"><span className={cx('flex items-center gap-1.5 font-semibold', ok ? 'text-allow' : 'text-never')}>{ok ? <Check size={16} /> : <X size={16} />}{ok ? 'Allowed' : 'Refused'}</span><span className="block text-sm text-ink2">{ok ? 'On its team' : 'Not on its team'}</span></p>
+            <div className="mt-2 grid grid-cols-[minmax(0,1fr)_84px] gap-3">
+              <label className="block text-sm text-ink3">{agentById(sel).name} asks<select value={tried} onChange={(e) => setTarget(e.target.value)} className="mt-1 h-9 w-full rounded-lg border border-line2 bg-surface px-3 text-base text-ink outline-none focus:border-brand">{live.filter((a) => a.id !== sel).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
+              <label className="block text-sm text-ink3">On round<input value={round} onChange={(e) => setRound(e.target.value.replace(/\D/g, ''))} inputMode="numeric" className="num mt-1 h-9 w-full rounded-lg border border-line2 bg-surface px-3 text-base font-medium text-ink outline-none focus:border-brand" /></label>
+            </div>
+            <div aria-live="polite" className="mt-3 flex min-h-[44px] flex-wrap items-center gap-x-4 gap-y-2"><p className="num min-w-0 flex-1"><span className={cx('flex items-center gap-1.5 font-semibold', tint)}><Icon size={16} />{result}</span><span className="block text-sm text-ink2">{why}</span></p>{!ok && tried && <Button size="sm" onClick={() => set([...team, tried])}>Add to its team</Button>}</div>
           </div>
         </div>
 
         {sent ? <div role="status" className="mt-6 flex items-center gap-3"><CircleCheck size={20} className="shrink-0 text-allow" /><span className="min-w-0 flex-1 font-medium">Sent to Anders Rehn</span><Button size="sm" onClick={() => setSent(false)}>Take it back</Button></div>
-          : <div className="mt-6 flex flex-wrap items-center gap-2"><Button variant="primary" disabled={!changes} onClick={() => setSent(true)}>{changes > 1 ? `Send ${changes} changes for review` : changes ? 'Send for review' : 'Nothing changed yet'}</Button>{changes > 0 && <Button onClick={() => setTeams(TEAMS)}>Undo</Button>}<Link to={`/agents/${sel}/overview?part=agents`} className="ml-auto text-sm font-medium text-brandink hover:underline">Open {agentById(sel).name}</Link></div>}
+          : <div className="mt-6 flex flex-wrap items-center gap-2"><Button variant="primary" disabled={!changes} onClick={() => setSent(true)}>{changes > 1 ? `Send ${changes} changes for review` : changes ? 'Send for review' : 'Nothing changed yet'}</Button>{changes > 0 && <Button onClick={() => { setTeams(TEAMS); setLimits(LIMITS.map((l) => l[1])); }}>Undo</Button>}<Link to={`/agents/${sel}/overview?part=agents`} className="ml-auto text-sm font-medium text-brandink hover:underline">Open {agentById(sel).name}</Link></div>}
       </section>
     </div>
   );

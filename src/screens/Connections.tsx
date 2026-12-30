@@ -174,7 +174,7 @@ export function ConnectionsBody({ add }: { add?: OwnKind }) {
                   <div key={r.id} data-row={r.id} className={cx('scroll-my-4 border-t border-line', i === 0 && '@max-[900px]/app:border-t-0')}>
                     <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? undefined : r.id)} className={cx(COLS, 'group w-full py-2 text-left transition-colors hover:bg-sunken', isOpen && 'bg-sunken')}>
                       <span className="flex min-w-0 items-center gap-3"><AppTile of={app} size={30} /><span className="min-w-0"><span className="block truncate font-medium group-hover:text-brandink">{app.name}</span><span className="block truncate text-sm text-ink3">{app.kind}</span></span></span>
-                      <span className={cx('num text-ink2', WIDE)}>{r.reads} read{r.writes > 0 && <span className="text-ink">, {r.writes} change data</span>}</span>
+                      <span className={cx('num text-ink2', WIDE)}>{r.reads > 0 && `${r.reads} read`}{r.reads > 0 && r.writes > 0 && ', '}{r.writes > 0 && <span className="text-ink">{r.writes} change data</span>}</span>
                       <span className={cx('flex -space-x-1.5', WIDE)}>{r.used.map((id) => <span key={id} title={agentById(id).name}><Seal name={agentById(id).name} hue={agentById(id).hue} size={22} /></span>)}</span>
                       <span className={cx('num text-right text-ink2', WIDE)}>{r.calls}</span>
                       <span className="flex items-center justify-end gap-1.5 text-sm text-ink2"><Check size={14} className="text-allow" />{top.includes(r.id) || r.id.startsWith('own-') ? 'New' : 'Healthy'}</span>

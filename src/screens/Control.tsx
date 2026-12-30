@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Check, Download, Link2, Plus, FileCheck, ShieldCheck, X } from 'lucide-react';
+import { Check, ChevronDown, CircleCheck, Download, Link2, Plus, FileCheck, ShieldCheck, X } from 'lucide-react';
 import { AGENTS, agentById } from '../data';
-import { AgentName, Badge, Button, cx, LinkButton, Page, Person, SearchField, Section, Stat, Tabs, type Tone } from '../ui/kit';
+import { AgentName, Badge, Button, cx, LinkButton, Page, Person, SearchField, Section, Segmented, Stat, Tabs, type Tone } from '../ui/kit';
 import { Columns, Legend, LineChart } from '../ui/charts';
 import { Seal } from '../ui/Seal';
 
@@ -59,30 +59,56 @@ export function QualityBody() {
 const D14 = ['4 Dec', '5 Dec', '6 Dec', '7 Dec', '8 Dec', '9 Dec', '10 Dec', '11 Dec', '12 Dec', '13 Dec', '14 Dec', '15 Dec', '16 Dec', '17 Dec'];
 const BUDGET: Record<string, number> = { 'aml-triage': 170, 'credit-memo': 150, 'kyc-refresh': 120, 'document-reader': 90, 'payment-repair': 80, disputes: 70 };
 
+const AT_BUDGET = ['Finish, then wait', 'Use a smaller model', 'Ask me'];
+
 export function UsageBody() {
   const [asked, setAsked] = useState(true);
+  const [budget, setBudget] = useState(BUDGET), [at, setAt] = useState<Record<string, string>>({});
+  const [open, setOpen] = useState<string>(), [sent, setSent] = useState(false);
+  /** The request in the banner is yours to grant, so it takes effect at once. The rest goes to a second person. */
+  const [granted, setGranted] = useState(false);
+  const base = (id: string) => (granted && id === 'aml-triage' ? 200 : BUDGET[id]);
+  const changed = Object.keys(budget).filter((id) => budget[id] !== base(id) || (at[id] && at[id] !== AT_BUDGET[0]));
+  const edit = (f: () => void) => { setSent(false); f(); };
   return (
     <>
-      <div className="flex flex-wrap gap-x-12 gap-y-4"><Stat label="Tokens, 30 days" value="612M" delta="+19%" /><Stat label="Tokens per task" value="21K" delta="−4%" good /><Stat label="Sent to a smaller model" value="38%" delta="+6 pts" good /><Stat label="Agents near their budget" value="1" /></div>
+      <div className="flex flex-wrap gap-x-12 gap-y-4"><Stat label="Tokens, 30 days" value="612M" delta="+19%" /><Stat label="Tokens per task" value="21K" delta="−4%" good /><Stat label="Sent to a smaller model" value="38%" delta="+6 pts" good /><Stat label="Agents near their budget" value={String(Object.keys(budget).filter((id) => agentById(id).tokens / budget[id] > 0.8).length)} /></div>
       <Section title="Tokens a day, millions" className="mt-10" action={<Legend names={['Financial Crime', 'SME Lending', 'Shared', 'Other teams']} />}>
         <Columns labels={D14} names={['Financial Crime', 'SME Lending', 'Shared', 'Other teams']} unit="M" max={40} height={220} limit={{ value: 32, label: 'Alert at 32M' }}
           series={[[7, 3, 2, 7, 11, 11, 12, 12, 4, 3, 12, 13, 13, 6], [4, 1, 1, 4, 4, 5, 4, 4, 1, 1, 5, 5, 5, 2], [4, 2, 1, 4, 4, 4, 5, 4, 2, 1, 5, 5, 4, 2], [5, 2, 2, 6, 5, 6, 5, 6, 2, 2, 6, 6, 7, 3]]} />
       </Section>
-      {asked && <div className="mt-6 flex flex-wrap items-center gap-3 rounded-xl bg-askwash px-4 py-3"><Person name="Nils Aker" size={28} /><span className="min-w-0 flex-1 basis-72"><b className="font-medium">Nils Aker asks for 200M tokens a month for AML Triage.</b> <span className="text-ink2">Alerts rose 31% after the new monitoring rules.</span></span><Button size="sm" variant="primary" onClick={() => setAsked(false)}>Raise the budget</Button><Button size="sm" onClick={() => setAsked(false)}>Keep 170M</Button></div>}
+      {asked && <div className="mt-6 flex flex-wrap items-center gap-3 rounded-xl bg-askwash px-4 py-3"><Person name="Nils Aker" size={28} /><span className="min-w-0 flex-1 basis-72"><b className="font-medium">Nils Aker asks for 200M tokens a month for AML Triage.</b> <span className="text-ink2">Alerts rose 31% after the new monitoring rules.</span></span><Button size="sm" variant="primary" onClick={() => { setAsked(false); setGranted(true); setBudget({ ...budget, 'aml-triage': 200 }); }}>Raise the budget</Button><Button size="sm" onClick={() => setAsked(false)}>Keep 170M</Button></div>}
       <Section title="Monthly budgets" className="mt-8">
         <ul className="border-t border-line">
-          {Object.entries(BUDGET).map(([id, b]) => {
-            const a = agentById(id), p = a.tokens / b;
+          {Object.entries(budget).map(([id, b]) => {
+            const g = agentById(id), p = Math.min(1, g.tokens / (b || 1)), isOpen = open === id;
+            // Used so far, at the pace of the working days behind us.
+            const days = Math.round((b - g.tokens) / (g.tokens / 22));
             return (
-              <li key={id} className="grid grid-cols-[220px_1fr_170px] items-center gap-5 border-b border-line py-3 @max-[720px]/app:grid-cols-1 @max-[720px]/app:gap-2">
-                <AgentName id={id} size={28} />
-                <span className="h-2 overflow-hidden rounded-full bg-canvas" role="img" aria-label={`${Math.round(p * 100)}% used`}><span className={cx('block h-full rounded-full', p > 0.8 ? 'bg-ask' : 'bg-s1')} style={{ width: `${p * 100}%` }} /></span>
-                <span className="num text-right @max-[720px]/app:text-left">{a.tokens}M <span className="text-ink3">of {b}M, {Math.round(p * 100)}%</span></span>
+              <li key={id} className="border-b border-line">
+                <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? undefined : id)} className={cx('grid w-full grid-cols-[220px_1fr_190px_16px] items-center gap-5 py-3 text-left transition-colors hover:bg-sunken @max-[720px]/app:grid-cols-[minmax(0,1fr)_16px] @max-[720px]/app:gap-2', isOpen && 'bg-sunken')}>
+                  <AgentName id={id} size={28} />
+                  <span className="h-2 overflow-hidden rounded-full bg-canvas @max-[720px]/app:col-span-2 @max-[720px]/app:row-start-2" role="img" aria-label={`${Math.round(p * 100)}% used`}><span className={cx('block h-full rounded-full transition-[width] duration-300', p > 0.8 ? 'bg-ask' : 'bg-s1')} style={{ width: `${p * 100}%` }} /></span>
+                  <span className="num text-right @max-[720px]/app:col-span-2 @max-[720px]/app:row-start-3 @max-[720px]/app:text-left">{g.tokens}M <span className="text-ink3">of {b}M, {Math.round(p * 100)}%</span>{b !== BUDGET[id] && <Badge tone="brand" className="ml-2">{granted && id === 'aml-triage' && b === 200 ? 'Raised' : 'Changed'}</Badge>}</span>
+                  <ChevronDown size={16} className={cx('text-ink3 transition-transform duration-200 @max-[720px]/app:row-start-1 @max-[720px]/app:col-start-2', isOpen && 'rotate-180')} />
+                </button>
+                <div className="fold" data-open={isOpen} inert={!isOpen}><div className="min-h-0 overflow-hidden">
+                  <div className="flex flex-wrap items-end gap-x-8 gap-y-3 px-1 pt-1 pb-4 pl-[240px] @max-[900px]/app:pl-1">
+                    <label className="block text-sm text-ink3">Tokens a month<span className="num mt-1 flex h-9 w-[112px] items-center gap-1 rounded-lg border border-line2 bg-surface px-3 text-base text-ink focus-within:border-brand"><input value={b || ''} onChange={(e) => edit(() => setBudget({ ...budget, [id]: Number(e.target.value.replace(/\D/g, '')) || 0 }))} inputMode="numeric" aria-label={`Tokens a month for ${g.name}, in millions`} className="w-full min-w-0 bg-transparent font-medium outline-none" /><span className="text-ink3">M</span></span></label>
+                    <div><p className="mb-1 text-sm text-ink3">At the budget</p><Segmented size="sm" label={`${g.name}: at the budget`} value={at[id] ?? AT_BUDGET[0]} onChange={(v) => edit(() => setAt({ ...at, [id]: v }))} options={AT_BUDGET.map((x) => ({ value: x, label: x }))} /></div>
+                    <p className={cx('num basis-full text-sm', days <= 5 ? 'font-medium text-ask' : 'text-ink3')}>{b <= g.tokens ? 'Already over. It would wait now.' : days <= 5 ? `Reaches it in about ${days} ${days === 1 ? 'day' : 'days'}.` : 'Enough for this month.'}</p>
+                  </div>
+                </div></div>
               </li>
             );
           })}
         </ul>
-        <p className="mt-3 text-sm text-ink3">At its budget, an agent finishes the task, then waits.</p>
+        {changed.length > 0 && (
+          <div role="status" className="rise sticky bottom-4 z-10 mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-line2 bg-surface px-4 py-3 shadow-pop">
+            {sent ? <><CircleCheck size={20} className="shrink-0 text-allow" /><span className="min-w-0 flex-1 font-medium">Sent to Anders Rehn</span><Button size="sm" onClick={() => setSent(false)}>Take it back</Button></>
+              : <><span className="min-w-0 flex-1 basis-56"><b className="font-medium">{changed.length === 1 ? '1 budget changed.' : `${changed.length} budgets changed.`}</b> <span className="text-ink2">Live when a second person signs.</span></span><Button size="sm" variant="primary" onClick={() => setSent(true)}>Send for review</Button><Button size="sm" onClick={() => { setBudget(Object.fromEntries(Object.keys(BUDGET).map((id) => [id, base(id)]))); setAt({}); }}>Undo</Button></>}
+          </div>
+        )}
       </Section>
     </>
   );

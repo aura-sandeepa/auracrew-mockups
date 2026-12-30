@@ -218,7 +218,7 @@ function TryRequest({ routes, models }: { routes: [string, string][]; models: Mo
       <div aria-live="polite" className="mt-3 min-h-[112px]">
         {facts.length ? <>
           <p className="flex items-center gap-1.5 font-semibold text-allow"><Check size={16} />Goes to {first}</p>
-          <ul className="num mt-1 space-y-0.5 text-sm text-ink2">{facts.map((x, i) => <li key={x} className={cx(i === 3 && near && 'font-medium text-ask')}>{x}</li>)}</ul>
+          <ul className="num mt-1 space-y-0.5 text-sm text-ink2">{facts.map((x, i) => <li key={x} className={cx(((i === 3 && near) || (i === 1 && first === backup)) && 'font-medium text-ask')}>{i === 1 && first === backup ? 'No backup: both choices are the same model' : x}</li>)}</ul>
         </> : <>
           <p className="flex items-center gap-1.5 font-semibold text-never"><X size={16} />Refused</p>
           <p className="mt-1 text-sm text-ink2">{c.stop ?? 'No approved model for this work'}</p>
